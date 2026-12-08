@@ -146,7 +146,7 @@ namespace LocoSwap
             Log.Debug("SDB has been read");
         }
 
-        public static ScenarioCompletion parseCompletion (string input)
+        public static ScenarioCompletion parseCompletion(string input)
         {
             ScenarioCompletion parsedReturn = ScenarioCompletion.Unknown;
 
@@ -177,12 +177,12 @@ namespace LocoSwap
         {
         }
 
-public override int Read()
-{
-    var val = base.Read();
-    if (val == -1) return -1;
-    return XmlConvert.IsXmlChar((char)val) ? val : ' ';
-}
+        public override int Read()
+        {
+            var val = base.Read();
+            if (val == -1) return -1;
+            return XmlConvert.IsXmlChar((char)val) ? val : ' ';
+        }
 
         public override int Read(char[] buffer, int index, int count)
         {

@@ -50,9 +50,10 @@ namespace LocoSwap
             // Asynchronously read the scenario DB to populate the Scenario completion status
             ReadScenarioDb();
 
-            FileSystemWatcher watcher = new FileSystemWatcher(Path.Combine(Properties.Settings.Default.TsPath, "Content"));
-
-            watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite;
+            FileSystemWatcher watcher = new FileSystemWatcher(Path.Combine(Properties.Settings.Default.TsPath, "Content"))
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite
+            };
 
             watcher.Changed += OnSDBCacheUpdate;
             watcher.Created += OnSDBCacheUpdate;
@@ -192,7 +193,7 @@ namespace LocoSwap
                     }
                 }
 
-                catch(Exception e)
+                catch (Exception e)
                 {
                     Log.Error("Couldn't read " + apPath + " for scenarios, " + e.Message);
                 }
@@ -319,7 +320,7 @@ namespace LocoSwap
                 }
             }
         }
-        
+
         private bool RouteFilter(object item)
         {
             if (string.IsNullOrEmpty(RouteFilterTextbox.Text))
@@ -375,9 +376,9 @@ namespace LocoSwap
             {
                 ScenarioDb.ParseScenarioDb();
             });
-            
+
             Log.Debug("ReadScenarioDb is about to invoke parallel read");
-            
+
             await Task.WhenAll(readDbTask);
 
             Log.Debug("SDB is read, refreshing scenarios list");

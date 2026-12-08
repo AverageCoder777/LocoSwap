@@ -35,8 +35,10 @@ namespace LocoSwap
             var valid = false;
             while (!valid)
             {
-                var dialog = new Microsoft.Win32.OpenFolderDialog();
-                dialog.Title = Language.Resources.select_ts_path;
+                var dialog = new Microsoft.Win32.OpenFolderDialog
+                {
+                    Title = Language.Resources.select_ts_path
+                };
 
                 var result = dialog.ShowDialog();
                 if (result != true)

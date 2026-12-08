@@ -80,7 +80,7 @@ namespace LocoSwap
         private int? pendingConsistIndex;
         private int? pendingVehicleIndex;
         private CancellationTokenSource ScanCancellationTokenSource;
-private bool _isClosing;
+        private bool _isClosing;
         private SwapPresetWindow PresetWindow;
 
         public ScenarioEditWindow(string routeId, Scenario scenario)
@@ -131,16 +131,16 @@ private bool _isClosing;
         }
 
         private void SafeDispatcherInvoke(Action action)
-{
-    if (_isClosing) return;
-    try
-    {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
-        dispatcher.Invoke(action);
-    }
-    catch (TaskCanceledException) { }
-    catch (InvalidOperationException) { }
+        {
+            if (_isClosing) return;
+            try
+            {
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+                dispatcher.Invoke(action);
+            }
+            catch (TaskCanceledException) { }
+            catch (InvalidOperationException) { }
         }
 
         public async void ReadScenario()
@@ -154,16 +154,16 @@ private bool _isClosing;
                 ViewModel.Scenario.ReadScenario(progress);
                 List<Consist> ret = ViewModel.Scenario.GetConsists(progress);
 
-SafeDispatcherInvoke((Action)delegate
-{
-    if (_isClosing) return;
-    ViewModel.Consists.Clear();
-    foreach (Consist consist in ret)
-    {
-        ViewModel.Consists.Add(consist);
-    }
-    ApplyPendingSelection();
-});
+                SafeDispatcherInvoke((Action)delegate
+                {
+                    if (_isClosing) return;
+                    ViewModel.Consists.Clear();
+                    foreach (Consist consist in ret)
+                    {
+                        ViewModel.Consists.Add(consist);
+                    }
+                    ApplyPendingSelection();
+                });
             });
             var populateDirectoryTask = Task.Run(() =>
             {
@@ -174,14 +174,14 @@ SafeDispatcherInvoke((Action)delegate
                 };
                 rootNode.PopulateSubDirectories();
 
-SafeDispatcherInvoke((Action)delegate
-{
-    if (_isClosing) return;
-    foreach (DirectoryItem item in rootNode.SubDirectories)
-    {
-        ViewModel.Directories.Add(item);
-    }
-});
+                SafeDispatcherInvoke((Action)delegate
+                {
+                    if (_isClosing) return;
+                    foreach (DirectoryItem item in rootNode.SubDirectories)
+                    {
+                        ViewModel.Directories.Add(item);
+                    }
+                });
             });
 
             await Task.WhenAll(readConsistsTask, populateDirectoryTask);
@@ -387,10 +387,10 @@ SafeDispatcherInvoke((Action)delegate
                             {
                                 Log.Debug("Try {0}", binPath);
                                 var vehicle = new AvailableVehicle(binPath);
-SafeDispatcherInvoke((Action)delegate
-                                {
-                                    ViewModel.AvailableVehicles.Add(vehicle);
-                                });
+                                SafeDispatcherInvoke((Action)delegate
+                                                                {
+                                                                    ViewModel.AvailableVehicles.Add(vehicle);
+                                                                });
                             }
                             catch (Exception)
                             {
@@ -531,40 +531,40 @@ SafeDispatcherInvoke((Action)delegate
 
         private async void SaveScenario()
         {
-ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
-ViewModel.LoadingProgress = 20;
-Exception saveError = null;
-var task = Task.Run(() =>
-{
-    try
-    {
-        ViewModel.Scenario.Save();
-    }
-    catch (Exception ex)
-    {
-        Log.Error(ex, "SaveScenario failed");
-        saveError = ex;
-        return false;
-    }
-    return true;
-});
-var result = await task;
-ViewModel.LoadingProgress = 100;
-if (result)
-{
-    MessageBox.Show(
-        LocoSwap.Language.Resources.msg_scenario_saved,
-        LocoSwap.Language.Resources.msg_message,
-        MessageBoxButton.OK, MessageBoxImage.Information);
-}
-else
-{
-    MessageBox.Show(
-        saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
-        LocoSwap.Language.Resources.msg_error,
-        MessageBoxButton.OK, MessageBoxImage.Warning);
-}
-return;
+            ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
+            ViewModel.LoadingProgress = 20;
+            Exception saveError = null;
+            var task = Task.Run(() =>
+            {
+                try
+                {
+                    ViewModel.Scenario.Save();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "SaveScenario failed");
+                    saveError = ex;
+                    return false;
+                }
+                return true;
+            });
+            var result = await task;
+            ViewModel.LoadingProgress = 100;
+            if (result)
+            {
+                MessageBox.Show(
+                    LocoSwap.Language.Resources.msg_scenario_saved,
+                    LocoSwap.Language.Resources.msg_message,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                MessageBox.Show(
+                    saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
+                    LocoSwap.Language.Resources.msg_error,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
@@ -717,10 +717,10 @@ return;
         {
             if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem == null)
             {
-            MessageBox.Show(
-                    LocoSwap.Language.Resources.msg_no_vehicle_selected,
-                LocoSwap.Language.Resources.msg_message,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(
+                        LocoSwap.Language.Resources.msg_no_vehicle_selected,
+                    LocoSwap.Language.Resources.msg_message,
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -794,15 +794,15 @@ return;
             PresetWindow = null;
         }
 
-private void Window_Closed(object sender, EventArgs e)
-{
-    _isClosing = true;
-    if (ScanCancellationTokenSource != null)
-    {
-        try { ScanCancellationTokenSource.Cancel(); } catch { }
-    }
-    if (PresetWindow != null) PresetWindow.Close();
-}
+        private void Window_Closed(object sender, EventArgs e)
+        {
+            _isClosing = true;
+            if (ScanCancellationTokenSource != null)
+            {
+                try { ScanCancellationTokenSource.Cancel(); } catch { }
+            }
+            if (PresetWindow != null) PresetWindow.Close();
+        }
 
         private void FlipButton_Click(object sender, RoutedEventArgs e)
         {

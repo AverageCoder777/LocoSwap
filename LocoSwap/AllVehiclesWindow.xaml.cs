@@ -20,8 +20,10 @@ namespace LocoSwap
         {
             InitializeComponent();
 
-            ViewModel = new VehiclesViewModel();
-            ViewModel.Vehicles = new ObservableCollection<ScenarioVehicle>(_vehicles);
+            ViewModel = new VehiclesViewModel
+            {
+                Vehicles = new ObservableCollection<ScenarioVehicle>(_vehicles)
+            };
 
             DataContext = ViewModel;
         }

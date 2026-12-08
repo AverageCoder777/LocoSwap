@@ -41,13 +41,15 @@ namespace LocoSwap
         }
         private bool _isArchived = false;
         public bool IsWorkshop { set; get; } = false;
-        public bool IsArchived { get => _isArchived; set
+        public bool IsArchived
+        {
+            get => _isArchived; set
             {
                 _isArchived = value;
                 OnPropertyChanged(new PropertyChangedEventArgs("IsArchived"));
             }
         }
-        
+
 
         public Dictionary<string, ScenarioDb.ScenarioCompletion> LocalScenarioDb { get; } = new Dictionary<string, ScenarioDb.ScenarioCompletion>();
 
@@ -74,14 +76,13 @@ namespace LocoSwap
             {
                 xmlToLoad = xmlPath;
             }
-            else if(File.Exists(xmlArchivedPath))
+            else if (File.Exists(xmlArchivedPath))
             {
                 xmlToLoad = xmlArchivedPath;
                 IsArchived = true;
             }
             else
             {
-                // Look in .ap files (or archived .ap.LSoff files)
                 string apFileContainingRouteProperties = "";
                 xmlToLoad = Path.Combine(Utilities.GetTempDir(), "RouteProperties.xml");
                 Utilities.RemoveFile(xmlToLoad);
@@ -113,7 +114,7 @@ namespace LocoSwap
                             }
                         }
                     }
-                    catch(Exception e)
+                    catch (Exception e)
                     {
                         Log.Error("Could not unzip " + apPath + ", " + e.Message);
                     }
@@ -180,7 +181,7 @@ namespace LocoSwap
                 {
                     ret.Add(new Route(id));
                 }
-                catch(Exception e)
+                catch (Exception e)
                 {
                     Log.Error("Route in directory {0} is not a valid route: {1}", id, e.Message);
                 }
@@ -200,7 +201,7 @@ namespace LocoSwap
                     {
                         File.Move(file, file.Substring(0, file.Length - 6));
                     }
-                    catch (IOException) // Target file already exists
+                    catch (IOException)
                     { }
                 }
 
@@ -231,9 +232,6 @@ namespace LocoSwap
                     serializer.Serialize(fs, entries);
                     fs.Close();
                 }
-
-                // Do the actual route archiving (renaming)
-                // Note : even if we found a RouteProperties.xml to rename, we still have to scan the .ap's
                 if (File.Exists(Path.Combine(RouteDirectory, "RouteProperties.xml")))
                 {
                     if (File.Exists(Path.Combine(RouteDirectory, "RouteProperties.xml.LSoff")))

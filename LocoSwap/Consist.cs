@@ -80,8 +80,8 @@ namespace LocoSwap
             }
             if (countNotReplacedVehicles == 0)
             {
-            IsComplete = ConsistVehicleExistance.FullyReplaced;
+                IsComplete = ConsistVehicleExistance.FullyReplaced;
+            }
         }
     }
-}
 }

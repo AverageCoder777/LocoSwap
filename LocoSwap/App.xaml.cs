@@ -39,7 +39,7 @@ namespace LocoSwap
 
             Log.Debug("LocoSwap version {0} starting up..", Assembly.GetEntryAssembly().GetName().Version.ToString());
 
-MigrateLegacySettings();
+            MigrateLegacySettings();
 
             if (Settings.Default.UpgradeRequired)
             {
@@ -115,10 +115,7 @@ MigrateLegacySettings();
                     i += 2;
                     continue;
                 }
-                if (scenarioPath == null)
-                {
-                    scenarioPath = args[i];
-                }
+                scenarioPath ??= args[i];
                 i++;
             }
 
@@ -162,65 +159,65 @@ MigrateLegacySettings();
             }
         }
         private static void MigrateLegacySettings()
-{
-    try
-    {
-        if (!string.IsNullOrEmpty(Settings.Default.TsPath)) return;
-
-        var root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocoSwap");
-        if (!Directory.Exists(root)) return;
-
-        var legacyPath = Directory.GetDirectories(root, "LocoSwap.exe_Url_*")
-            .SelectMany(Directory.GetDirectories)
-            .Select(dir => Path.Combine(dir, "user.config"))
-            .Where(File.Exists)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
-        if (legacyPath == null) return;
-
-        var doc = XDocument.Load(legacyPath);
-        string Get(string name)
         {
-            var setting = doc.Descendants("setting")
-                .FirstOrDefault(e => (string)e.Attribute("name") == name);
-            return setting?.Element("value")?.Value;
+            try
+            {
+                if (!string.IsNullOrEmpty(Settings.Default.TsPath)) return;
+
+                var root = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocoSwap");
+                if (!Directory.Exists(root)) return;
+
+                var legacyPath = Directory.GetDirectories(root, "LocoSwap.exe_Url_*")
+                    .SelectMany(Directory.GetDirectories)
+                    .Select(dir => Path.Combine(dir, "user.config"))
+                    .Where(File.Exists)
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .FirstOrDefault();
+                if (legacyPath == null) return;
+
+                var doc = XDocument.Load(legacyPath);
+                string Get(string name)
+                {
+                    var setting = doc.Descendants("setting")
+                        .FirstOrDefault(e => (string)e.Attribute("name") == name);
+                    return setting?.Element("value")?.Value;
+                }
+
+                if (!string.IsNullOrWhiteSpace(Get("TsPath"))) Settings.Default.TsPath = Get("TsPath");
+                if (!string.IsNullOrWhiteSpace(Get("Language"))) Settings.Default.Language = Get("Language");
+                if (!string.IsNullOrWhiteSpace(Get("ScenarioNameSuffix"))) Settings.Default.ScenarioNameSuffix = Get("ScenarioNameSuffix");
+                if (bool.TryParse(Get("CheckScenarioConsists"), out var check)) Settings.Default.CheckScenarioConsists = check;
+                if (bool.TryParse(Get("DoNotAutoArchiveWorkshopRoutes"), out var noArchive)) Settings.Default.DoNotAutoArchiveWorkshopRoutes = noArchive;
+
+                var favValue = Get("FavoriteRoutes");
+                if (!string.IsNullOrWhiteSpace(favValue))
+                {
+                    var favDoc = XDocument.Parse(favValue);
+                    var favs = new StringCollection();
+                    foreach (var s in favDoc.Descendants("string")) favs.Add(s.Value);
+                    Settings.Default.FavoriteRoutes = favs;
+                }
+
+                var presetValue = Get("Preset");
+                if (!string.IsNullOrWhiteSpace(presetValue))
+                {
+                    using var sr = new StringReader(presetValue);
+                    var serializer = new XmlSerializer(typeof(SwapPreset));
+                    Settings.Default.Preset = (SwapPreset)serializer.Deserialize(sr);
+                }
+
+                Settings.Default.UpgradeRequired = false;
+                Settings.Default.Save();
+                Log.Information("Settings migrated from {0}", legacyPath);
+            }
+            catch (Exception e)
+            {
+                Log.Warning(e, "Legacy settings migration failed");
+            }
         }
 
-        if (!string.IsNullOrWhiteSpace(Get("TsPath"))) Settings.Default.TsPath = Get("TsPath");
-        if (!string.IsNullOrWhiteSpace(Get("Language"))) Settings.Default.Language = Get("Language");
-        if (!string.IsNullOrWhiteSpace(Get("ScenarioNameSuffix"))) Settings.Default.ScenarioNameSuffix = Get("ScenarioNameSuffix");
-        if (bool.TryParse(Get("CheckScenarioConsists"), out var check)) Settings.Default.CheckScenarioConsists = check;
-        if (bool.TryParse(Get("DoNotAutoArchiveWorkshopRoutes"), out var noArchive)) Settings.Default.DoNotAutoArchiveWorkshopRoutes = noArchive;
-
-        var favValue = Get("FavoriteRoutes");
-        if (!string.IsNullOrWhiteSpace(favValue))
-        {
-            var favDoc = XDocument.Parse(favValue);
-            var favs = new StringCollection();
-            foreach (var s in favDoc.Descendants("string")) favs.Add(s.Value);
-            Settings.Default.FavoriteRoutes = favs;
-        }
-
-        var presetValue = Get("Preset");
-        if (!string.IsNullOrWhiteSpace(presetValue))
-        {
-            using var sr = new StringReader(presetValue);
-            var serializer = new XmlSerializer(typeof(SwapPreset));
-            Settings.Default.Preset = (SwapPreset)serializer.Deserialize(sr);
-        }
-
-        Settings.Default.UpgradeRequired = false;
-        Settings.Default.Save();
-        Log.Information("Settings migrated from {0}", legacyPath);
-    }
-    catch (Exception e)
-    {
-        Log.Warning(e, "Legacy settings migration failed");
-    }
-}
-
-private static string GetLogDir()
+        private static string GetLogDir()
         {
             string logDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -331,33 +328,20 @@ private static string GetLogDir()
             base.OnExit(e);
         }
 
-        public void SetLanguageDictionary()
+        public static void SetLanguageDictionary()
         {
             var lang = Settings.Default.Language;
             if (lang == "") lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
             Log.Debug("Set language to {0}", lang);
-            switch (lang)
+            Language.Resources.Culture = lang switch
             {
-                case "de":
-                    Language.Resources.Culture = new CultureInfo("de-DE");
-                    break;
-                case "fr":
-                    Language.Resources.Culture = new CultureInfo("fr-FR");
-                    break;
-                case "it":
-                    Language.Resources.Culture = new CultureInfo("it-IT");
-                    break;
-                case "nl":
-                    Language.Resources.Culture = new CultureInfo("nl-NL");
-                    break;
-                case "ru":
-                    Language.Resources.Culture = new CultureInfo("ru-RU");
-                    break;
-                case "en":
-                default:
-                    Language.Resources.Culture = new CultureInfo("en-US");
-                    break;
-            }
+                "de" => new CultureInfo("de-DE"),
+                "fr" => new CultureInfo("fr-FR"),
+                "it" => new CultureInfo("it-IT"),
+                "nl" => new CultureInfo("nl-NL"),
+                "ru" => new CultureInfo("ru-RU"),
+                _ => new CultureInfo("en-US"),
+            };
         }
     }
 }

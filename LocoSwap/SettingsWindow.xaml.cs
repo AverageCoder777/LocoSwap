@@ -73,7 +73,7 @@ namespace LocoSwap
         {
             Log.Debug("Change language to {0}", Settings.Default.Language);
             var app = (App)Application.Current;
-            app.SetLanguageDictionary();
+            App.SetLanguageDictionary();
         }
 
         private void Window_Closed(object sender, System.EventArgs e)

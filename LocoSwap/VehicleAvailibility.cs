@@ -218,7 +218,7 @@ namespace LocoSwap
                     {
                         Debug.WriteLine("Error while reading zip file: " + apPath);
                     }
-                   
+
                     if (result)
                     {
                         found = true;

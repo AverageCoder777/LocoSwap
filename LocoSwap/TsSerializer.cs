@@ -12,17 +12,21 @@ namespace LocoSwap
     {
         private static Process InvokeSerz(string path)
         {
-            var startInfo = new ProcessStartInfo();
-            startInfo.FileName = Utilities.GetSerzPath();
-            startInfo.Arguments = "\"" + path + "\"";
-            startInfo.RedirectStandardOutput = true;
-            startInfo.RedirectStandardError = true;
-            startInfo.UseShellExecute = false;
-            startInfo.CreateNoWindow = true;
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = Utilities.GetSerzPath(),
+                Arguments = "\"" + path + "\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
 
-            Process process = new Process();
-            process.StartInfo = startInfo;
-            process.EnableRaisingEvents = true;
+            Process process = new Process
+            {
+                StartInfo = startInfo,
+                EnableRaisingEvents = true
+            };
 
             process.Start();
             return process;
@@ -79,11 +83,13 @@ namespace LocoSwap
             Utilities.RemoveFile(xmlPath);
             Utilities.RemoveFile(path);
 
-            XmlWriterSettings xmlWriterSettings = new XmlWriterSettings();
-            xmlWriterSettings.Indent = true;
-            xmlWriterSettings.IndentChars = "\t";
-            xmlWriterSettings.Encoding = new UTF8Encoding(false);
-            xmlWriterSettings.NewLineHandling = NewLineHandling.None;
+            XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+            {
+                Indent = true,
+                IndentChars = "\t",
+                Encoding = new UTF8Encoding(false),
+                NewLineHandling = NewLineHandling.None
+            };
 
             FileStream stream = new FileStream(xmlPath, FileMode.Create);
             using (XmlWriter writer = XmlWriter.Create(stream, xmlWriterSettings))
