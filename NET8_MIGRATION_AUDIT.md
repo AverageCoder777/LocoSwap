@@ -30,6 +30,13 @@
 - в `CurrentDomain_UnhandledException` завершение выполняется через `Dispatcher.BeginInvoke` (событие может прийти из фонового потока), каст `ExceptionObject` заменён на `as Exception`;
 - добавлен `OnExit` с `Log.CloseAndFlush()`.
 
+Шаг 4 — C4, блокировки в `ScenarioDb` (`ScenarioDb.cs`, `Scenario.cs`, `Route.cs`):
+
+- добавлен `_dbLock`; `scenarioDb` инициализирован непустым словарём; `dbState` — свойство с lock (внутренний `_dbState`);
+- `getScenarioDbInfos`/`getScenarioDbRouteInfos` — null-safe, под lock; `getScenarioDbRouteInfos` возвращает копию словаря;
+- `ParseScenarioDb` — атомарная проверка `Loading` под lock, сборка в локальную переменную, подмена ссылки и `dbState` под lock, `using` для потоков/XmlReader, удаление временного xml в try;
+- сборка Debug/Release успешна (0 ошибок).
+
 Важная деталь для будущих правок в `MainWindow.xaml.cs`:
 в этом файле **нельзя** писать `Language.Resources.*` — `Language` резолвится в `System.Windows.Markup.XmlLanguage` (ошибка CS1061). Используйте `LocoSwap.Language.Resources.*` (см. `Delete_Scenarios_Click`).
 
@@ -88,83 +95,8 @@ System.ComponentModel.Win32Exception: An error occurred trying to start process 
 
 ## 2. Критично — класс «тихий вылет»
 
-_(C1 выполнен в Шаге 2 — см. раздел 6.)_
 
-### C3. `FileSystemWatcher` — локальная переменная (может быть собран GC)
-
-- Файл: `LocoSwap/MainWindow.xaml.cs:53-62`.
-- Симптом: после прохождения сценария в TS (перезапись `SDBCache.bin`) статусы в списке перестают обновляться, пока не перезапустить приложение.
-- Причина: watcher создан локально в конструкторе, ссылки из объекта нет; GC может его собрать.
-
-Как исправить: поле класса + подписка/`Dispose` в `Closed`:
-
-```csharp
-private FileSystemWatcher _sdbWatcher;
-
-// в конструкторе:
-_sdbWatcher = new FileSystemWatcher(Path.Combine(Properties.Settings.Default.TsPath, "Content"))
-{
-    NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite,
-    Filter = "SDBCache.bin",
-    IncludeSubdirectories = false,
-    EnableRaisingEvents = true
-};
-_sdbWatcher.Changed += OnSDBCacheUpdate;
-_sdbWatcher.Created += OnSDBCacheUpdate;
-```
-
-Плюс `Closed += (s, e) => { _sdbWatcher.EnableRaisingEvents = false; _sdbWatcher.Dispose(); };`
-
-Проверка: открыть LocoSwap, пройти/сохранить сценарий в TS — список обновляется без перезапуска.
-
----
-
-### C4. `ScenarioDb` — небезопасный общий словарь + NRE
-
-- Файл: `LocoSwap/ScenarioDb.cs:28-47` (статические `scenarioDb`, `dbState`), `50-116` (`ParseScenarioDb`).
-- Файл: `LocoSwap/Scenario.cs:50-58` (`Completion` читает словарь из UI).
-- Файл: `LocoSwap/Route.cs:211-218` (`ToggleArchive` → `getScenarioDbRouteInfos`).
-
-Проблемы:
-
-1. `Dictionary` пересоздаётся/заполняется в фоновом потоке (`MainWindow.ReadScenarioDb` → `Task.Run`), а читается из UI (фильтр, `Completion`, `LocalizedCompletion`). На .NET 8 чтение во время записи может бросить `InvalidOperationException` в UI-потоке.
-2. `getScenarioDbInfos` / `getScenarioDbRouteInfos` не проверяют `scenarioDb` на `null` (в `Init` до старта задачи он `null`).
-3. Сценарий «Архивировать маршрут» при `dbState != Loaded`: пользователь подтверждает «Да» → `getScenarioDbRouteInfos` → потенциальный NRE.
-4. `getScenarioDbRouteInfos` отдаёт ссылку на внутренний словарь — вызывающий код может его менять.
-
-Как исправить (минимально инвазивно):
-
-```csharp
-private static readonly object _dbLock = new object();
-private static Dictionary<string, Dictionary<string, ScenarioCompletion>> scenarioDb =
-    new Dictionary<string, Dictionary<string, ScenarioCompletion>>();
-
-public static ScenarioCompletion getScenarioDbInfos(string routeId, string scenarioId)
-{
-    lock (_dbLock)
-    {
-        if (scenarioDb.TryGetValue(routeId, out var scenarios) &&
-            scenarios.TryGetValue(scenarioId, out var completion))
-            return completion;
-
-        return dbState == DBState.Loaded ? ScenarioCompletion.NotInDB : ScenarioCompletion.Unknown;
-    }
-}
-
-public static Dictionary<string, ScenarioCompletion> getScenarioDbRouteInfos(string routeId)
-{
-    lock (_dbLock)
-    {
-        return scenarioDb.TryGetValue(routeId, out var scenarios)
-            ? new Dictionary<string, ScenarioCompletion>(scenarios)   // копия!
-            : new Dictionary<string, ScenarioCompletion>();
-    }
-}
-```
-
-`ParseScenarioDb`: собирать новый словарь в локальную переменную, затем под `lock` подменить статическую ссылку и выставить `dbState`. `dbState` читать/писать тоже под `lock` (или сделать `volatile`, но `lock` надёжнее). Защиту от параллельного запуска (`if (dbState == Loading)`) сделать атомарной внутри того же `lock`.
-
-Проверка: открыть приложение, многократно менять фильтр/«Скрыть сыгранные», параллельно перезаписать `SDBCache.bin`; протестировать архивирование при отсутствующем `SDBCache.bin` (временная копия контента) — без исключений.
+_(C4 выполнен в Шаге 4 — см. раздел 6.)_
 
 ---
 
@@ -410,8 +342,8 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 
 - [x] **Шаг 1. C6** — перенести `temp` в `%TEMP%\LocoSwap`, лог в `%LOCALAPPDATA%\LocoSwap\logs`, руководство от `AppContext.BaseDirectory`. Проверить сохранение сценария (там используется `GetTempDir()` и `StartsWith` в `TsSerializer`). — **выполнено и проверено**: `Utilities.GetTempDir()` и `App.GetLogDir()` используют новые пути; сборка Debug/Release успешна (0 ошибок); запуск подтвердил запись `debug.log` в `%LOCALAPPDATA%\LocoSwap\logs` и работу temp в `%TEMP%\LocoSwap`. Исправлена побочная поломка: откат `Resources.Designer.cs` (namespace `LocoSwap.Language`), которая ломала сборку XAML.
 - [x] **Шаг 2. C1** — `OpenManual` через shell + ресурс сообщения. — **выполнено**: `Utilities.OpenManual()` ищет `LocoSwap_manual.pdf`/`.docx` в `AppContext.BaseDirectory`, открывает через `ProcessStartInfo.UseShellExecute = true`, при отсутствии файла показывает `msg_manual_not_found`; добавлен ресурс во все `.resx` + `Resources.Designer.cs`; сборка Debug/Release успешна (0 ошибок).
-- [ ] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
-- [ ] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety.
+- [x] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
+- [x] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety. — **выполнено**: добавлен `_dbLock`, `scenarioDb` инициализирован непустым словарём, `dbState` — свойство с lock; `getScenarioDbInfos`/`getScenarioDbRouteInfos` null-safe и под lock, возвращают копию; `ParseScenarioDb` — атомарная защита от повторного запуска, сборка в локальную переменную и подмена под lock, `using` для потоков/XmlReader; сборка Debug/Release успешна (0 ошибок).
 - [ ] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`.
 - [ ] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна.
 - [ ] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`).

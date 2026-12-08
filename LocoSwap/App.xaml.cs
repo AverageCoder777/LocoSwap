@@ -50,7 +50,7 @@ namespace LocoSwap
             }
 
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
-            Application.Current.DispatcherUnhandledException += Current_DispatcherUnhandledException;
+            Current.DispatcherUnhandledException += Current_DispatcherUnhandledException;
 
             SetLanguageDictionary();
 
@@ -286,11 +286,11 @@ namespace LocoSwap
                     Language.Resources.Culture = new CultureInfo("nl-NL");
                     break;
                 case "ru":
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("ru-RU");
+                    Language.Resources.Culture = new CultureInfo("ru-RU");
                     break;
                 case "en":
                 default:
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("en-US");
+                    Language.Resources.Culture = new CultureInfo("en-US");
                     break;
             }
         }

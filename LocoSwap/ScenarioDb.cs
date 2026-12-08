@@ -25,40 +25,60 @@ namespace LocoSwap
 
         // Represents the scenario completion infos as found in the SDBCache.bin TS file
         // The first key is the route UUID, the second is the scenario UUID
-        private static Dictionary<string, Dictionary<string, ScenarioCompletion>> scenarioDb;
+        private static readonly object _dbLock = new object();
+        private static Dictionary<string, Dictionary<string, ScenarioCompletion>> scenarioDb =
+            new Dictionary<string, Dictionary<string, ScenarioCompletion>>();
 
-        public static DBState dbState = DBState.Init;
+        private static DBState _dbState = DBState.Init;
+        public static DBState dbState
+        {
+            get { lock (_dbLock) { return _dbState; } }
+            set { lock (_dbLock) { _dbState = value; } }
+        }
 
         public static ScenarioCompletion getScenarioDbInfos(string routeId, string scenarioId)
         {
-            if (scenarioDb.ContainsKey(routeId) && scenarioDb[routeId].ContainsKey(scenarioId))
+            lock (_dbLock)
             {
-                return scenarioDb[routeId][scenarioId];
-            } else if (dbState == DBState.Loaded)
-            {
-                return ScenarioCompletion.NotInDB;
+                if (scenarioDb != null &&
+                    scenarioDb.TryGetValue(routeId, out var scenarios) &&
+                    scenarios.TryGetValue(scenarioId, out var completion))
+                {
+                    return completion;
+                }
+                return _dbState == DBState.Loaded ? ScenarioCompletion.NotInDB : ScenarioCompletion.Unknown;
             }
-            return ScenarioCompletion.Unknown;
         }
 
         // Get all scenario completion status for one route, for the archiving feature
         public static Dictionary<string, ScenarioCompletion> getScenarioDbRouteInfos(string routeId)
         {
-            return scenarioDb.ContainsKey(routeId) ? scenarioDb[routeId] : new Dictionary<string, ScenarioCompletion>();
+            lock (_dbLock)
+            {
+                if (scenarioDb != null && scenarioDb.TryGetValue(routeId, out var scenarios))
+                {
+                    return new Dictionary<string, ScenarioCompletion>(scenarios);
+                }
+                return new Dictionary<string, ScenarioCompletion>();
+            }
         }
 
         public static void ParseScenarioDb()
         {
             Log.Debug("ParseScenarioDb invoked");
-            // Protect against concurrent runs
-            if (dbState == DBState.Loading)
+            // Protect against concurrent runs (atomic check under lock)
+            lock (_dbLock)
             {
-                Log.Debug("SDB Already loading : abort");
-                return;
+                if (_dbState == DBState.Loading)
+                {
+                    Log.Debug("SDB Already loading : abort");
+                    return;
+                }
+                _dbState = DBState.Loading;
             }
 
-            dbState = DBState.Loading;
-            scenarioDb = new Dictionary<string, Dictionary<string, ScenarioCompletion>>();
+            var newDb = new Dictionary<string, Dictionary<string, ScenarioCompletion>>();
+            DBState newState = DBState.Error;
 
             string dbPath = Path.Combine(Properties.Settings.Default.TsPath, "Content", "SDBCache.bin");
             if (File.Exists(dbPath))
@@ -66,51 +86,62 @@ namespace LocoSwap
                 try
                 {
                     string xmlScenarioDbPath = TsSerializer.BinToXml(dbPath);
-                    FileStream origStream = File.OpenRead(xmlScenarioDbPath);
-                    CleanTextReader streamReader = new CleanTextReader(origStream);
-
-                    XmlReader XReaderSDB = XmlReader.Create(streamReader);
-
-                    // Browse scenarios
-                    while (XReaderSDB.ReadToFollowing("sSDScenario"))
+                    try
                     {
-                        // Read route Id
-                        XReaderSDB.ReadToFollowing("DevString");
-                        XReaderSDB.Read();
-                        string routeId = XReaderSDB.Value;
-
-                        // Read scenario Id
-                        XReaderSDB.ReadToFollowing("DevString");
-                        XReaderSDB.Read();
-                        string scenarioId = XReaderSDB.Value;
-
-                        // Read completion status
-                        XReaderSDB.ReadToFollowing("Completion");
-                        XReaderSDB.Read();
-
-                        // Add completion status to our internal DB
-                        if(!scenarioDb.ContainsKey(routeId))
+                        using (FileStream origStream = File.OpenRead(xmlScenarioDbPath))
+                        using (CleanTextReader streamReader = new CleanTextReader(origStream))
+                        using (XmlReader XReaderSDB = XmlReader.Create(streamReader))
                         {
-                            scenarioDb[routeId] = new Dictionary<string, ScenarioCompletion>();
-                        }
-                        scenarioDb[routeId][scenarioId] = parseCompletion(XReaderSDB.Value);
-                    }
-                    dbState = DBState.Loaded;
+                            // Browse scenarios
+                            while (XReaderSDB.ReadToFollowing("sSDScenario"))
+                            {
+                                // Read route Id
+                                XReaderSDB.ReadToFollowing("DevString");
+                                XReaderSDB.Read();
+                                string routeId = XReaderSDB.Value;
 
-                    // Uncompressed DB can be quite large, we delete it now instead of waiting for the next LocoSwap launch
-                    origStream.Close();
-                    File.Delete(xmlScenarioDbPath);
+                                // Read scenario Id
+                                XReaderSDB.ReadToFollowing("DevString");
+                                XReaderSDB.Read();
+                                string scenarioId = XReaderSDB.Value;
+
+                                // Read completion status
+                                XReaderSDB.ReadToFollowing("Completion");
+                                XReaderSDB.Read();
+
+                                // Add completion status to our internal DB
+                                if (!newDb.ContainsKey(routeId))
+                                {
+                                    newDb[routeId] = new Dictionary<string, ScenarioCompletion>();
+                                }
+                                newDb[routeId][scenarioId] = parseCompletion(XReaderSDB.Value);
+                            }
+                        }
+                        newState = DBState.Loaded;
+
+                        // Uncompressed DB can be quite large, we delete it now instead of waiting for the next LocoSwap launch
+                        try { File.Delete(xmlScenarioDbPath); } catch { }
+                    }
+                    catch
+                    {
+                        newState = DBState.Error;
+                    }
                 }
                 catch
                 {
-                    dbState = DBState.Error;
+                    newState = DBState.Error;
                 }
-
             }
             else
             {
                 Log.Debug("SDBCache.bin not found");
-                dbState = DBState.Error;
+                newState = DBState.Error;
+            }
+
+            lock (_dbLock)
+            {
+                scenarioDb = newDb;
+                _dbState = newState;
             }
             Log.Debug("SDB has been read");
         }
