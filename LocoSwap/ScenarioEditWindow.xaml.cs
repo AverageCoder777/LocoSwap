@@ -80,6 +80,7 @@ namespace LocoSwap
         private int? pendingConsistIndex;
         private int? pendingVehicleIndex;
         private CancellationTokenSource ScanCancellationTokenSource;
+private bool _isClosing;
         private SwapPresetWindow PresetWindow;
 
         public ScenarioEditWindow(string routeId, Scenario scenario)
@@ -129,6 +130,19 @@ namespace LocoSwap
             AvailableVehicleFilterTextbox.Text = "";
         }
 
+        private void SafeDispatcherInvoke(Action action)
+{
+    if (_isClosing) return;
+    try
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+        dispatcher.Invoke(action);
+    }
+    catch (TaskCanceledException) { }
+    catch (InvalidOperationException) { }
+        }
+
         public async void ReadScenario()
         {
             IProgress<int> progress = new Progress<int>(value => { ViewModel.LoadingProgress = value; });
@@ -140,15 +154,16 @@ namespace LocoSwap
                 ViewModel.Scenario.ReadScenario(progress);
                 List<Consist> ret = ViewModel.Scenario.GetConsists(progress);
 
-                App.Current.Dispatcher.Invoke((Action)delegate
-                {
-                    ViewModel.Consists.Clear();
-                    foreach (Consist consist in ret)
-                    {
-                        ViewModel.Consists.Add(consist);
-                    }
-                    ApplyPendingSelection();
-                });
+SafeDispatcherInvoke((Action)delegate
+{
+    if (_isClosing) return;
+    ViewModel.Consists.Clear();
+    foreach (Consist consist in ret)
+    {
+        ViewModel.Consists.Add(consist);
+    }
+    ApplyPendingSelection();
+});
             });
             var populateDirectoryTask = Task.Run(() =>
             {
@@ -159,13 +174,14 @@ namespace LocoSwap
                 };
                 rootNode.PopulateSubDirectories();
 
-                App.Current.Dispatcher.Invoke((Action)delegate
-                {
-                    foreach (DirectoryItem item in rootNode.SubDirectories)
-                    {
-                        ViewModel.Directories.Add(item);
-                    }
-                });
+SafeDispatcherInvoke((Action)delegate
+{
+    if (_isClosing) return;
+    foreach (DirectoryItem item in rootNode.SubDirectories)
+    {
+        ViewModel.Directories.Add(item);
+    }
+});
             });
 
             await Task.WhenAll(readConsistsTask, populateDirectoryTask);
@@ -312,7 +328,7 @@ namespace LocoSwap
                     {
                         Log.Debug("Try: {0}", binPath);
                         var vehicle = new AvailableVehicle(binPath);
-                        Application.Current.Dispatcher.Invoke(delegate
+                        SafeDispatcherInvoke(delegate
                         {
                             ViewModel.AvailableVehicles.Add(vehicle);
                         });
@@ -371,7 +387,7 @@ namespace LocoSwap
                             {
                                 Log.Debug("Try {0}", binPath);
                                 var vehicle = new AvailableVehicle(binPath);
-                                App.Current.Dispatcher.Invoke((Action)delegate
+SafeDispatcherInvoke((Action)delegate
                                 {
                                     ViewModel.AvailableVehicles.Add(vehicle);
                                 });
@@ -778,10 +794,15 @@ return;
             PresetWindow = null;
         }
 
-        private void Window_Closed(object sender, EventArgs e)
-        {
-            if (PresetWindow != null) PresetWindow.Close();
-        }
+private void Window_Closed(object sender, EventArgs e)
+{
+    _isClosing = true;
+    if (ScanCancellationTokenSource != null)
+    {
+        try { ScanCancellationTokenSource.Cancel(); } catch { }
+    }
+    if (PresetWindow != null) PresetWindow.Close();
+}
 
         private void FlipButton_Click(object sender, RoutedEventArgs e)
         {

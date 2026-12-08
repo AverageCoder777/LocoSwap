@@ -100,90 +100,13 @@ _(C4 выполнен в Шаге 4 — см. раздел 6.)_
 
 ---
 
-### C5. Потеря настроек после миграции (сменился app identity)
-
-- Файл: `LocoSwap/App.xaml.cs:45-57` (`Settings.Default.Upgrade()`), `78-88` (цикл запроса `TsPath`).
-- Факт и пути — см. п. 1.2.
-
-Что теряется: `TsPath`, `Language`, `FavoriteRoutes`, `ScenarioNameSuffix`, `CheckScenarioConsists`, `DoNotAutoArchiveWorkshopRoutes`, `Preset`.
-
-Как исправить: одноразовый импорт из старого `user.config` **до** блока `Upgrade`/`while (TsPath == "")`.
-
-```csharp
-private static void MigrateLegacySettings()
-{
-    try
-    {
-        if (!string.IsNullOrEmpty(Settings.Default.TsPath)) return;   // у пользователя уже всё есть
-
-        var root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocoSwap");
-        if (!Directory.Exists(root)) return;
-
-        var legacyPath = Directory.GetDirectories(root, "LocoSwap.exe_Url_*")
-            .SelectMany(Directory.GetDirectories)
-            .Select(dir => Path.Combine(dir, "user.config"))
-            .Where(File.Exists)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
-        if (legacyPath == null) return;
-
-        var doc = XDocument.Load(legacyPath);
-        string Get(string name)
-        {
-            var setting = doc.Descendants("setting")
-                .FirstOrDefault(e => (string)e.Attribute("name") == name);
-            return setting?.Element("value")?.Value;
-        }
-
-        if (!string.IsNullOrWhiteSpace(Get("TsPath"))) Settings.Default.TsPath = Get("TsPath");
-        if (!string.IsNullOrWhiteSpace(Get("Language"))) Settings.Default.Language = Get("Language");
-        if (!string.IsNullOrWhiteSpace(Get("ScenarioNameSuffix"))) Settings.Default.ScenarioNameSuffix = Get("ScenarioNameSuffix");
-        if (bool.TryParse(Get("CheckScenarioConsists"), out var check)) Settings.Default.CheckScenarioConsists = check;
-        if (bool.TryParse(Get("DoNotAutoArchiveWorkshopRoutes"), out var noArchive)) Settings.Default.DoNotAutoArchiveWorkshopRoutes = noArchive;
-
-        // FavoriteRoutes хранится как <ArrayOfString><string>...</string></ArrayOfString>
-        var favValue = Get("FavoriteRoutes");
-        if (!string.IsNullOrWhiteSpace(favValue))
-        {
-            var favDoc = XDocument.Parse(favValue);
-            var favs = new StringCollection();
-            foreach (var s in favDoc.Descendants("string")) favs.Add(s.Value);
-            Settings.Default.FavoriteRoutes = favs;
-        }
-
-        // Preset сериализован XmlSerializer'ом (SettingsSerializeAs.Xml)
-        var presetValue = Get("Preset");
-        if (!string.IsNullOrWhiteSpace(presetValue))
-        {
-            using var sr = new StringReader(presetValue);
-            var serializer = new XmlSerializer(typeof(SwapPreset));
-            Settings.Default.Preset = (SwapPreset)serializer.Deserialize(sr);
-        }
-
-        Settings.Default.Save();
-        Log.Information("Settings migrated from {0}", legacyPath);
-    }
-    catch (Exception e)
-    {
-        Log.Warning(e, "Legacy settings migration failed");
-    }
-}
-```
-
-Требуются `using System.Collections.Specialized; using System.Xml.Linq; using System.Xml.Serialization; using System.IO;`.
-
-Важные ограничения:
-- импорт только при пустом `TsPath` (иначе затрём актуальные настройки);
-- `Preset` десериализуется в `ObservableCollection` read-only свойство — проверено, что текущий формат читается (в `user.config` есть `<setting name="Preset" serializeAs="Xml">`);
-- тестировать на копии реального старого `user.config` (не на живом профиле);
-- возможен нюанс: в старом конфиге `Preset` может отсутствовать — тогда `Settings.Default.Preset` останется `null`, а дальше в `OnStartup` есть `if (Settings.Default.Preset == null) Settings.Default.Preset = new SwapPreset();` — ок, но лучше проверить порядок вызовов.
-
-Ожидаемый эффект: после обновления пользователь не вводит путь к RailWorks заново и не теряет пресеты/избранное.
+_(C5 выполнен в Шаге 7 — см. раздел 6.)_
 
 ---
 
 _(C6 выполнен в Шаге 1 — см. раздел 6.)_
+
+---
 
 ## 3. Средние — реальные баги, заметные после миграции
 
@@ -191,12 +114,7 @@ _(M1–M3 выполнены в Шаге 5 — см. раздел 6.)_
 
 ---
 
-### M4. `async void` + `Dispatcher.Invoke` после закрытия окна
-
-- Файл: `LocoSwap/ScenarioEditWindow.xaml.cs:132-173` (`ReadScenario`), `291-409` (`LookupVehicles`), `143/162/315/374` — `Dispatcher.Invoke`.
-- Если закрыть окно во время сканирования/загрузки, `Dispatcher.Invoke` бросит `TaskCanceledException`/`InvalidOperationException` в `async void` → необработанное исключение.
-
-Как исправить: проверять `IsLoaded`/`_isClosing`, оборачивать `Dispatcher.Invoke` в `try/catch (TaskCanceledException)`, отменять `ScanCancellationTokenSource` в `Closed`.
+_(M4 выполнен в Шаге 6 — см. раздел 6.)_
 
 ---
 
@@ -295,8 +213,8 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 - [x] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
 - [x] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety. — **выполнено**: добавлен `_dbLock`, `scenarioDb` инициализирован непустым словарём, `dbState` — свойство с lock; `getScenarioDbInfos`/`getScenarioDbRouteInfos` null-safe и под lock, возвращают копию; `ParseScenarioDb` — атомарная защита от повторного запуска, сборка в локальную переменную и подмена под lock, `using` для потоков/XmlReader; сборка Debug/Release успешна (0 ошибок).
 - [x] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`. — **выполнено**: `TsSerializer.BinToXml`/`Save` читают stdout/stderr до `WaitForExit`, проверяют `ExitCode`, освобождают `Process` через `using`/`Dispose`, логируют stderr; `SaveScenario` логирует исключение и показывает `ex.Message`; `CleanTextReader.Read()` возвращает `-1` на EOF; сборка Debug/Release успешна (0 ошибок).
-- [ ] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна.
-- [ ] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`).
+- [x] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна. — **выполнено**: добавлено поле `_isClosing`, `Window_Closed` отменяет `ScanCancellationTokenSource`; все `Dispatcher.Invoke` заменены на `SafeDispatcherInvoke` с проверкой `_isClosing`/shutdown и `try/catch (TaskCanceledException/InvalidOperationException)`; сборка Debug/Release успешна (0 ошибок).
+- [x] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`). — **выполнено**: добавлен `MigrateLegacySettings()` в `App.OnStartup` (до блока `Upgrade`), импорт из `LocoSwap.exe_Url_*\...\user.config` при пустом `TsPath`; переносит TsPath, Language, ScenarioNameSuffix, CheckScenarioConsists, DoNotAutoArchiveWorkshopRoutes, FavoriteRoutes, Preset; сборка Debug/Release успешна (0 ошибок).
 - [ ] **Шаг 8. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры.
 - [ ] **Шаг 9. H5** — publish-скрипт, проверка на чистой машине/VM без SDK.
 

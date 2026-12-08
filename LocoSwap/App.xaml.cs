@@ -1,14 +1,18 @@
 ﻿using LocoSwap.Properties;
 using Serilog;
 using System;
+using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Threading;
+using System.Xml.Linq;
+using System.Xml.Serialization;
 
 namespace LocoSwap
 {
@@ -34,6 +38,8 @@ namespace LocoSwap
                 .CreateLogger();
 
             Log.Debug("LocoSwap version {0} starting up..", Assembly.GetEntryAssembly().GetName().Version.ToString());
+
+MigrateLegacySettings();
 
             if (Settings.Default.UpgradeRequired)
             {
@@ -155,7 +161,66 @@ namespace LocoSwap
                 new MainWindow().Show();
             }
         }
-        private static string GetLogDir()
+        private static void MigrateLegacySettings()
+{
+    try
+    {
+        if (!string.IsNullOrEmpty(Settings.Default.TsPath)) return;
+
+        var root = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocoSwap");
+        if (!Directory.Exists(root)) return;
+
+        var legacyPath = Directory.GetDirectories(root, "LocoSwap.exe_Url_*")
+            .SelectMany(Directory.GetDirectories)
+            .Select(dir => Path.Combine(dir, "user.config"))
+            .Where(File.Exists)
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
+        if (legacyPath == null) return;
+
+        var doc = XDocument.Load(legacyPath);
+        string Get(string name)
+        {
+            var setting = doc.Descendants("setting")
+                .FirstOrDefault(e => (string)e.Attribute("name") == name);
+            return setting?.Element("value")?.Value;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Get("TsPath"))) Settings.Default.TsPath = Get("TsPath");
+        if (!string.IsNullOrWhiteSpace(Get("Language"))) Settings.Default.Language = Get("Language");
+        if (!string.IsNullOrWhiteSpace(Get("ScenarioNameSuffix"))) Settings.Default.ScenarioNameSuffix = Get("ScenarioNameSuffix");
+        if (bool.TryParse(Get("CheckScenarioConsists"), out var check)) Settings.Default.CheckScenarioConsists = check;
+        if (bool.TryParse(Get("DoNotAutoArchiveWorkshopRoutes"), out var noArchive)) Settings.Default.DoNotAutoArchiveWorkshopRoutes = noArchive;
+
+        var favValue = Get("FavoriteRoutes");
+        if (!string.IsNullOrWhiteSpace(favValue))
+        {
+            var favDoc = XDocument.Parse(favValue);
+            var favs = new StringCollection();
+            foreach (var s in favDoc.Descendants("string")) favs.Add(s.Value);
+            Settings.Default.FavoriteRoutes = favs;
+        }
+
+        var presetValue = Get("Preset");
+        if (!string.IsNullOrWhiteSpace(presetValue))
+        {
+            using var sr = new StringReader(presetValue);
+            var serializer = new XmlSerializer(typeof(SwapPreset));
+            Settings.Default.Preset = (SwapPreset)serializer.Deserialize(sr);
+        }
+
+        Settings.Default.UpgradeRequired = false;
+        Settings.Default.Save();
+        Log.Information("Settings migrated from {0}", legacyPath);
+    }
+    catch (Exception e)
+    {
+        Log.Warning(e, "Legacy settings migration failed");
+    }
+}
+
+private static string GetLogDir()
         {
             string logDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
