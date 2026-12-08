@@ -210,11 +210,46 @@ namespace LocoSwap
         {
             foreach (Scenario scenario in ScenarioList.SelectedItems)
             {
-                if (scenario.ApFileName == "")
+                try
                 {
-                    Process.Start(scenario.ScenarioDirectory);
+                    string directory = scenario.ScenarioDirectory;
+
+                    if (!Directory.Exists(directory))
+                    {
+                        // Scenarios packed into an .ap file have no directory of their own,
+                        // so open the folder the archive is located in instead.
+                        directory = scenario.ApFileName != "" && File.Exists(scenario.ApFileName)
+                            ? Path.GetDirectoryName(scenario.ApFileName)
+                            : null;
+                    }
+
+                    if (directory == null)
+                    {
+                        Log.Warning("Scenario directory for {0} does not exist", scenario.Id);
+                        MessageBox.Show(LocoSwap.Language.Resources.msg_no_directory_selected, LocoSwap.Language.Resources.msg_error, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        continue;
+                    }
+
+                    OpenDirectory(directory);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("Couldn't open scenario directory for {0}: {1}", scenario.Id, ex);
+                    MessageBox.Show(ex.Message, LocoSwap.Language.Resources.msg_error, MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
+        }
+
+        private static void OpenDirectory(string path)
+        {
+            // Process.Start does not use the shell in .NET Core+, so passing a directory
+            // path to it throws instead of opening Explorer.
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = "\"" + path + "\"",
+                UseShellExecute = true
+            });
         }
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
