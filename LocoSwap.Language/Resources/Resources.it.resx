@@ -258,6 +258,9 @@
   <data name="msg_flip_completed" xml:space="preserve">
     <value>Il rotabile selezionato(i) sono girati correttamente.</value>
   </data>
+  <data name="msg_manual_not_found" xml:space="preserve">
+    <value>Manual not found.</value>
+  </data>
   <data name="msg_message" xml:space="preserve">
     <value>Messaggio</value>
   </data>

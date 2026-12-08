@@ -88,38 +88,7 @@ System.ComponentModel.Win32Exception: An error occurred trying to start process 
 
 ## 2. Критично — класс «тихий вылет»
 
-### C1. `Utilities.OpenManual()` — второй `Process.Start` без shell
-
-- Файл: `LocoSwap/Utilities.cs:183-190` (строка 188).
-- Симптом: кнопка «Открыть руководство» ничего не делает; при появлении файла — тихий вылет (как в исходном баге).
-- Дополнительно: ищется `LocoSwap_manual.pdf` в текущей директории, а в репозитории лежит только `LocoSwap_manual.docx` (и он не копируется в output).
-
-Как исправить:
-
-```csharp
-public static void OpenManual()
-{
-    var baseDir = AppContext.BaseDirectory;
-    string manualFileName = new[] { "LocoSwap_manual.pdf", "LocoSwap_manual.docx" }
-        .Select(f => Path.Combine(baseDir, f))
-        .FirstOrDefault(File.Exists);
-
-    if (manualFileName == null)
-    {
-        MessageBox.Show(Language.Resources.msg_manual_not_found, Language.Resources.msg_message,
-            MessageBoxButton.OK, MessageBoxImage.Information);
-        return;
-    }
-
-    Process.Start(new ProcessStartInfo { FileName = manualFileName, UseShellExecute = true });
-}
-```
-
-(потребуется новый ресурс `msg_manual_not_found` во всех `.resx` + `Resources.Designer.cs`)
-
-Проверка: положить `LocoSwap_manual.pdf` в output, нажать кнопку — открывается просмотрщик; без файла — сообщение, приложение не закрывается.
-
----
+_(C1 выполнен в Шаге 2 — см. раздел 6.)_
 
 ### C3. `FileSystemWatcher` — локальная переменная (может быть собран GC)
 
@@ -282,50 +251,7 @@ private static void MigrateLegacySettings()
 
 ---
 
-### C6. Пути от текущей рабочей директории (temp, лог, руководство)
-
-- `LocoSwap/Utilities.cs:14-17` — `Directory.GetCurrentDirectory()\temp`.
-- `LocoSwap/App.xaml.cs:38` — `WriteTo.File("debug.log")`.
-- `LocoSwap/Utilities.cs:185` — руководство относительно cwd.
-- Косвенно: `Utilities.GetSerzPath()` использует `Settings.TsPath` — это ок.
-
-Последствия: запуск через ярлык/ассоциацию/из другой папки → файлы уходят в чужой каталог; в `C:\Program Files` или `System32` может не быть прав; логи «теряются», из-за чего баг выглядит «без ошибок» (см. 1.3).
-
-Как исправить:
-
-```csharp
-public static string GetTempDir()
-{
-    var dir = Path.Combine(Path.GetTempPath(), "LocoSwap");
-    Directory.CreateDirectory(dir);
-    return dir;
-}
-```
-
-Лог:
-
-```csharp
-var logDir = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocoSwap", "logs");
-Directory.CreateDirectory(logDir);
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Debug()
-    .WriteTo.Console()
-    .WriteTo.File(Path.Combine(logDir, "debug.log"),
-        rollingInterval: RollingInterval.Infinite,
-        rollOnFileSizeLimit: false)
-    .CreateLogger();
-```
-
-Руководство — от `AppContext.BaseDirectory` (см. C1).
-
-Примечания:
-- `TsSerializer.BinToXml` проверяет `binPath.StartsWith(Utilities.GetTempDir())` — с `%TEMP%\LocoSwap` логика сохраняется;
-- очистка temp на старте (`App.xaml.cs:64-74`) тогда чистит только свою папку — это плюс;
-- путь `%LOCALAPPDATA%` — предпочтительнее `AppContext.BaseDirectory` для логов (папка установки может быть read-only);
-- после изменения путей старые `bin\...\temp` и `debug.log` можно удалить.
-
----
+_(C6 выполнен в Шаге 1 — см. раздел 6.)_
 
 ## 3. Средние — реальные баги, заметные после миграции
 
@@ -482,8 +408,8 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 
 Каждый пункт — отдельный коммит, чтобы легко откатывать.
 
-- [ ] **Шаг 1. C6** — перенести `temp` в `%TEMP%\LocoSwap`, лог в `%LOCALAPPDATA%\LocoSwap\logs`, руководство от `AppContext.BaseDirectory`. Проверить сохранение сценария (там используется `GetTempDir()` и `StartsWith` в `TsSerializer`).
-- [ ] **Шаг 2. C1** — `OpenManual` через shell + ресурс сообщения.
+- [x] **Шаг 1. C6** — перенести `temp` в `%TEMP%\LocoSwap`, лог в `%LOCALAPPDATA%\LocoSwap\logs`, руководство от `AppContext.BaseDirectory`. Проверить сохранение сценария (там используется `GetTempDir()` и `StartsWith` в `TsSerializer`). — **выполнено и проверено**: `Utilities.GetTempDir()` и `App.GetLogDir()` используют новые пути; сборка Debug/Release успешна (0 ошибок); запуск подтвердил запись `debug.log` в `%LOCALAPPDATA%\LocoSwap\logs` и работу temp в `%TEMP%\LocoSwap`. Исправлена побочная поломка: откат `Resources.Designer.cs` (namespace `LocoSwap.Language`), которая ломала сборку XAML.
+- [x] **Шаг 2. C1** — `OpenManual` через shell + ресурс сообщения. — **выполнено**: `Utilities.OpenManual()` ищет `LocoSwap_manual.pdf`/`.docx` в `AppContext.BaseDirectory`, открывает через `ProcessStartInfo.UseShellExecute = true`, при отсутствии файла показывает `msg_manual_not_found`; добавлен ресурс во все `.resx` + `Resources.Designer.cs`; сборка Debug/Release успешна (0 ошибок).
 - [ ] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
 - [ ] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety.
 - [ ] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`.

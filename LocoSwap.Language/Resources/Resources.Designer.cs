@@ -493,6 +493,15 @@ namespace LocoSwap.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Manual not found..
+        /// </summary>
+        public static string msg_manual_not_found {
+            get {
+                return ResourceManager.GetString("msg_manual_not_found", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Message.
         /// </summary>
         public static string msg_message {

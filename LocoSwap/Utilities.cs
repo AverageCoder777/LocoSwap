@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Xml.Linq;
@@ -13,7 +14,9 @@ namespace LocoSwap
         private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
         public static string GetTempDir()
         {
-            return Path.Combine(Directory.GetCurrentDirectory(), "temp");
+            var dir = Path.Combine(Path.GetTempPath(), "LocoSwap");
+            Directory.CreateDirectory(dir);
+            return dir;
         }
         public static string GetSerzPath()
         {
@@ -182,11 +185,19 @@ namespace LocoSwap
 
         public static void OpenManual()
         {
-            string manualFileName = "LocoSwap_manual.pdf";
-            if (File.Exists(manualFileName))
+            var baseDir = AppContext.BaseDirectory;
+            string manualFileName = new[] { "LocoSwap_manual.pdf", "LocoSwap_manual.docx" }
+                .Select(f => Path.Combine(baseDir, f))
+                .FirstOrDefault(File.Exists);
+
+            if (manualFileName == null)
             {
-                System.Diagnostics.Process.Start(manualFileName);
+                MessageBox.Show(Language.Resources.msg_manual_not_found, Language.Resources.msg_message,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
             }
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = manualFileName, UseShellExecute = true });
         }
     }
 }

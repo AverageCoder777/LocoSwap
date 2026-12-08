@@ -261,6 +261,9 @@
   <data name="msg_flip_completed" xml:space="preserve">
     <value>The selected vehicle(s) are successfully flipped.</value>
   </data>
+  <data name="msg_manual_not_found" xml:space="preserve">
+    <value>Manual not found.</value>
+  </data>
   <data name="msg_message" xml:space="preserve">
     <value>Message</value>
   </data>

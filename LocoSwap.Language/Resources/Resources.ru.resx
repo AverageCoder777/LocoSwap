@@ -261,6 +261,9 @@
   <data name="msg_flip_completed" xml:space="preserve">
     <value>Выбранные объекты были успешно развернуты</value>
   </data>
+  <data name="msg_manual_not_found" xml:space="preserve">
+    <value>Мануал не найден.</value>
+  </data>
   <data name="msg_message" xml:space="preserve">
     <value>Сообщение</value>
   </data>

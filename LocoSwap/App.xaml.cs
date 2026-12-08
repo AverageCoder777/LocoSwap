@@ -12,9 +12,6 @@ using System.Windows.Threading;
 
 namespace LocoSwap
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
     public partial class App : Application
     {
         private const string LogFileName = "debug.log";
@@ -26,10 +23,12 @@ namespace LocoSwap
 
             ArchivePreviousLog();
 
+            string logDir = GetLogDir();
+
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Debug()
                 .WriteTo.Console()
-                .WriteTo.File(LogFileName,
+                .WriteTo.File(Path.Combine(logDir, LogFileName),
                     rollingInterval: RollingInterval.Infinite,
                     rollOnFileSizeLimit: false)
                 .CreateLogger();
@@ -55,13 +54,7 @@ namespace LocoSwap
 
             SetLanguageDictionary();
 
-            if (!Directory.Exists(Utilities.GetTempDir()))
-            {
-                Directory.CreateDirectory(Utilities.GetTempDir());
-            }
-
-            string[] files = Directory.GetFiles(Utilities.GetTempDir());
-            foreach (string file in files)
+            foreach (string file in Directory.GetFiles(Utilities.GetTempDir()))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
                 File.Delete(file);
@@ -83,7 +76,6 @@ namespace LocoSwap
 
             Log.Debug("SwapPreset has {0} items", Settings.Default.Preset.List.Count);
 
-            // Set localisation properly (to display WPF dates in the local format)
             FrameworkElement.LanguageProperty.OverrideMetadata(
               typeof(FrameworkElement),
               new FrameworkPropertyMetadata(
@@ -92,7 +84,6 @@ namespace LocoSwap
               );
 
             string[] args = Environment.GetCommandLineArgs();
-            // args[0] is exe path
             string scenarioPath = null;
             int? consistIndex = null;
             int? vehicleIndex = null;
@@ -136,7 +127,6 @@ namespace LocoSwap
             }
             else if (args.Length >= 2)
             {
-                // пара routeid/scenarioid
                 routeId = args[1];
                 if (args.Length >= 3) scenarioId = args[2];
             }
@@ -165,18 +155,23 @@ namespace LocoSwap
                 new MainWindow().Show();
             }
         }
-
-        /// <summary>
-        /// Храним только два лога: debug.log — текущий запуск и debug.1.log — предыдущий.
-        /// Всё более старое удаляем, чтобы папка не засорялась.
-        /// </summary>
+        private static string GetLogDir()
+        {
+            string logDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "LocoSwap", "logs");
+            Directory.CreateDirectory(logDir);
+            return logDir;
+        }
         private static void ArchivePreviousLog()
         {
             try
             {
-                string currentDir = Directory.GetCurrentDirectory();
+                string logDir = GetLogDir();
+                string logFile = Path.Combine(logDir, LogFileName);
+                string previousLogFile = Path.Combine(logDir, PreviousLogFileName);
 
-                foreach (string file in Directory.GetFiles(currentDir, "debug.*.log"))
+                foreach (string file in Directory.GetFiles(logDir, "debug.*.log"))
                 {
                     if (!string.Equals(Path.GetFileName(file), PreviousLogFileName, StringComparison.OrdinalIgnoreCase))
                     {
@@ -184,9 +179,9 @@ namespace LocoSwap
                     }
                 }
 
-                if (File.Exists(LogFileName))
+                if (File.Exists(logFile))
                 {
-                    File.Move(LogFileName, PreviousLogFileName, overwrite: true);
+                    File.Move(logFile, previousLogFile, overwrite: true);
                 }
             }
             catch (Exception ex)
@@ -214,8 +209,6 @@ namespace LocoSwap
         private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
             ReportUnhandledException(e.ExceptionObject as Exception, "AppDomain");
-
-            // Событие может прийти из фонового потока — завершение выполняем в UI-потоке.
             try
             {
                 Current?.Dispatcher.BeginInvoke(new Action(() =>
@@ -236,11 +229,6 @@ namespace LocoSwap
             }
         }
 
-        /// <summary>
-        /// Записывает полное исключение в лог, сбрасывает лог на диск и показывает
-        /// пользователю сообщение. Логирование и MessageBox не должны «съедать»
-        /// исходную ошибку, поэтому каждый шаг обёрнут в try/catch.
-        /// </summary>
         private static void ReportUnhandledException(Exception exception, string source)
         {
             try
@@ -265,13 +253,11 @@ namespace LocoSwap
                 MessageBox.Show(
                     (exception?.GetType().Name ?? "Error") + ": " +
                     (exception?.Message ?? "Unknown error") + Environment.NewLine +
-                    Environment.NewLine + "Подробности в debug.log",
+                    Environment.NewLine + "Подробности в " + Path.Combine(GetLogDir(), LogFileName),
                     "LocoSwap", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception)
-            {
-                // MessageBox может сам бросить исключение, например при завершении приложения.
-            }
+            { }
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -288,16 +274,16 @@ namespace LocoSwap
             switch (lang)
             {
                 case "de":
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("de-DE");
+                    Language.Resources.Culture = new CultureInfo("de-DE");
                     break;
                 case "fr":
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("fr-FR");
+                    Language.Resources.Culture = new CultureInfo("fr-FR");
                     break;
                 case "it":
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("it-IT");
+                    Language.Resources.Culture = new CultureInfo("it-IT");
                     break;
                 case "nl":
-                    Language.Resources.Culture = new System.Globalization.CultureInfo("nl-NL");
+                    Language.Resources.Culture = new CultureInfo("nl-NL");
                     break;
                 case "ru":
                     Language.Resources.Culture = new System.Globalization.CultureInfo("ru-RU");
