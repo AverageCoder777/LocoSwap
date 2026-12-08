@@ -1,4 +1,5 @@
 ﻿using Serilog;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -56,7 +57,18 @@ namespace LocoSwap
             }
 
             Process serz = InvokeSerz(tempBinPath);
+            string stdout = serz.StandardOutput.ReadToEnd();
+            string stderr = serz.StandardError.ReadToEnd();
             serz.WaitForExit();
+            int exitCode = serz.ExitCode;
+            serz.Dispose();
+            if (exitCode != 0)
+            {
+                Log.Warning("serz failed ({ExitCode}): {Stderr}", exitCode, stderr);
+                throw new Exception($"serz failed ({exitCode}): {stderr}");
+            }
+            if (!string.IsNullOrWhiteSpace(stderr))
+                Log.Warning("serz stderr: {Stderr}", stderr);
 
             return tempXmlPath;
         }
@@ -81,11 +93,20 @@ namespace LocoSwap
             stream.Flush();
             stream.Close();
 
-            Process serz = InvokeSerz(xmlPath);
-            serz.WaitForExit();
-
-            string serzOutput = serz.StandardOutput.ReadToEnd();
-            Log.Debug(string.Format("Serz output: {0}", serzOutput));
+            using (Process serz = InvokeSerz(xmlPath))
+            {
+                string stdout = serz.StandardOutput.ReadToEnd();
+                string stderr = serz.StandardError.ReadToEnd();
+                serz.WaitForExit();
+                Log.Debug("Serz output: {0}", stdout);
+                if (serz.ExitCode != 0)
+                {
+                    Log.Warning("serz failed ({ExitCode}): {Stderr}", serz.ExitCode, stderr);
+                    throw new Exception($"serz failed ({serz.ExitCode}): {stderr}");
+                }
+                if (!string.IsNullOrWhiteSpace(stderr))
+                    Log.Warning("serz stderr: {Stderr}", stderr);
+            }
 
             return;
         }

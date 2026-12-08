@@ -177,11 +177,12 @@ namespace LocoSwap
         {
         }
 
-        public override int Read()
-        {
-            var val = base.Read();
-            return XmlConvert.IsXmlChar((char)val) ? val : (char)' ';
-        }
+public override int Read()
+{
+    var val = base.Read();
+    if (val == -1) return -1;
+    return XmlConvert.IsXmlChar((char)val) ? val : ' ';
+}
 
         public override int Read(char[] buffer, int index, int count)
         {

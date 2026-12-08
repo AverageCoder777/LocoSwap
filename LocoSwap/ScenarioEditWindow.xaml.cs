@@ -515,37 +515,40 @@ namespace LocoSwap
 
         private async void SaveScenario()
         {
-            ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
-            ViewModel.LoadingProgress = 20;
-            var task = Task.Run(() =>
-            {
-                try
-                {
-                    ViewModel.Scenario.Save();
-                }
-                catch (Exception)
-                {
-                    return false;
-                }
-                return true;
-            });
-            var result = await task;
-            ViewModel.LoadingProgress = 100;
-            if (result)
-            {
-                MessageBox.Show(
-                    LocoSwap.Language.Resources.msg_scenario_saved,
-                    LocoSwap.Language.Resources.msg_message,
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            else
-            {
-                MessageBox.Show(
-                    LocoSwap.Language.Resources.msg_write_access_denied,
-                    LocoSwap.Language.Resources.msg_error,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-            return;
+ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
+ViewModel.LoadingProgress = 20;
+Exception saveError = null;
+var task = Task.Run(() =>
+{
+    try
+    {
+        ViewModel.Scenario.Save();
+    }
+    catch (Exception ex)
+    {
+        Log.Error(ex, "SaveScenario failed");
+        saveError = ex;
+        return false;
+    }
+    return true;
+});
+var result = await task;
+ViewModel.LoadingProgress = 100;
+if (result)
+{
+    MessageBox.Show(
+        LocoSwap.Language.Resources.msg_scenario_saved,
+        LocoSwap.Language.Resources.msg_message,
+        MessageBoxButton.OK, MessageBoxImage.Information);
+}
+else
+{
+    MessageBox.Show(
+        saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
+        LocoSwap.Language.Resources.msg_error,
+        MessageBoxButton.OK, MessageBoxImage.Warning);
+}
+return;
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)

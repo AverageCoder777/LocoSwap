@@ -187,57 +187,7 @@ _(C6 выполнен в Шаге 1 — см. раздел 6.)_
 
 ## 3. Средние — реальные баги, заметные после миграции
 
-### M1. `TsSerializer`: возможный дедлок, нет проверки кода возврата, процесс не освобождается
-
-- Файл: `LocoSwap/TsSerializer.cs:12-28` (`InvokeSerz`), `58-61` (`BinToXml`), `84-90` (`Save`).
-- `WaitForExit()` вызывается до чтения перенаправленных потоков → при большом выводе возможен дедлок (сейчас `serz` пишет мало, но это мина).
-- `Process` не `Dispose`, код возврата не проверяется; при ошибке `serz` ожидается несуществующий `.xml`.
-
-Как исправить (простой вариант):
-
-```csharp
-using (Process serz = InvokeSerz(tempBinPath))
-{
-    string stdout = serz.StandardOutput.ReadToEnd();
-    string stderr = serz.StandardError.ReadToEnd();
-    serz.WaitForExit();
-    if (serz.ExitCode != 0)
-        throw new Exception($"serz failed ({serz.ExitCode}): {stderr}");
-}
-```
-
-Для `Save` так же читать вывод **до** `WaitForExit` (или использовать асинхронное чтение `OutputDataReceived`/`BeginOutputReadLine`). Логировать `stderr` и `ExitCode`.
-
-Проверка: сохранить сценарий; временно переименовать `serz.exe` → понятное сообщение, без подвисания.
-
----
-
-### M2. `SaveScenario` показывает неверную причину ошибки
-
-- Файл: `LocoSwap/ScenarioEditWindow.xaml.cs:516-549`.
-- Любое исключение (нет `serz.exe`, битый XML, занятый файл, нет прав) → «нет доступа на запись».
-
-Как исправить: логировать `ex.ToString()`, а в `MessageBox` показывать `ex.Message` (или отдельный текст + подробности в лог). Можно добавить `catch (Exception ex)` с `return` и передачей текста в окно.
-
----
-
-### M3. `CleanTextReader.Read()` не возвращает EOF
-
-- Файл: `LocoSwap/ScenarioDb.cs:143-182`, метод `Read()` (149-153).
-- При EOF `base.Read()` = `-1`, а метод возвращает `' '` → признак конца никогда не приходит. Сейчас `XmlReader` читает через `Read(char[], ...)`, поэтому не висит (проверено экспериментально), но любой одиночный `Read()` зациклится.
-
-Как исправить:
-
-```csharp
-public override int Read()
-{
-    var val = base.Read();
-    if (val == -1) return -1;
-    return XmlConvert.IsXmlChar((char)val) ? val : ' ';
-}
-```
-
-Проверка: сценарий как в тесте — обычный XML и XML с невалидным символом читаются, завершение есть.
+_(M1–M3 выполнены в Шаге 5 — см. раздел 6.)_
 
 ---
 
@@ -344,7 +294,7 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 - [x] **Шаг 2. C1** — `OpenManual` через shell + ресурс сообщения. — **выполнено**: `Utilities.OpenManual()` ищет `LocoSwap_manual.pdf`/`.docx` в `AppContext.BaseDirectory`, открывает через `ProcessStartInfo.UseShellExecute = true`, при отсутствии файла показывает `msg_manual_not_found`; добавлен ресурс во все `.resx` + `Resources.Designer.cs`; сборка Debug/Release успешна (0 ошибок).
 - [x] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
 - [x] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety. — **выполнено**: добавлен `_dbLock`, `scenarioDb` инициализирован непустым словарём, `dbState` — свойство с lock; `getScenarioDbInfos`/`getScenarioDbRouteInfos` null-safe и под lock, возвращают копию; `ParseScenarioDb` — атомарная защита от повторного запуска, сборка в локальную переменную и подмена под lock, `using` для потоков/XmlReader; сборка Debug/Release успешна (0 ошибок).
-- [ ] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`.
+- [x] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`. — **выполнено**: `TsSerializer.BinToXml`/`Save` читают stdout/stderr до `WaitForExit`, проверяют `ExitCode`, освобождают `Process` через `using`/`Dispose`, логируют stderr; `SaveScenario` логирует исключение и показывает `ex.Message`; `CleanTextReader.Read()` возвращает `-1` на EOF; сборка Debug/Release успешна (0 ошибок).
 - [ ] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна.
 - [ ] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`).
 - [ ] **Шаг 8. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры.
