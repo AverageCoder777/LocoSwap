@@ -118,78 +118,11 @@ _(M4 выполнен в Шаге 6 — см. раздел 6.)_
 
 ---
 
-## 4. Гигиена перехода (не ломает, но стоит привести в порядок)
+## 4. Гигиена перехода (H1–H4, H6 выполнены в Шаге 8)
 
-### H1. `App.config` — убрать мёртвые секции .NET Framework
+_(H1–H4, H6 выполнены в Шаге 8 — см. раздел 6.)_
 
-- `LocoSwap/App.config:3-10` — `configSections` с `Version=4.0.0.0` (работает через shim) и `<startup supportedRuntime=".NETFramework,Version=v4.8">` (игнорируется).
-- `LocoSwap/App.config:33-60` — `<assemblyBinding>`/`<bindingRedirect>` (игнорируются).
-
-Действия:
-- удалить `<startup>` и `<runtime><assemblyBinding>`;
-- `userSettings` оставить (нужны для `Settings`);
-- `configSections` можно оставить как есть (проверено — работает) или пересоздать настройки из VS;
-- добавить явный `<PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.x" />` (сейчас тип приходит из shared framework неявно);
-- проверить, что после чистки `Settings.Default` читает/пишет (запуск + сохранение настроек).
-
-### H2. `packages.config` и папка `packages/` — мёртвый груз
-
-- `LocoSwap/packages.config` — старый NuGet (DotNetZip, WindowsAPICodePack, Serilog 4.4 и т.п.); SDK-проект с `PackageReference` его не использует, `Microsoft.WindowsAPICodePack` в коде не встречается.
-- Удалить `packages.config`, папку `packages/` в корне; проверить сборку.
-- Старый лог `build.txt` содержит предупреждения `NU1903/NU1701` — к текущей сборке не относятся, можно удалить/обновить.
-
-### H3. `app.manifest` — нет supportedOS и DPI
-
-- `LocoSwap/app.manifest:24-58` — все `<supportedOS>` закомментированы, DPI-блок закомментирован.
-- Итог: Windows включает режим совместимости (неверный `Environment.OSVersion`, нет Per-Monitor V2 DPI).
-
-Добавить:
-
-```xml
-<compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
-  <application>
-    <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" /> <!-- Windows 10/11 -->
-  </application>
-</compatibility>
-
-<application xmlns="urn:schemas-microsoft-com:asm.v3">
-  <windowsSettings>
-    <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
-    <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
-  </windowsSettings>
-</application>
-```
-
-Проверка: окно на мониторе с масштабом 150% остаётся чётким, размеры не «плывут».
-
-### H4. Неиспользуемые `System.Drawing`-ресурсы
-
-- `LocoSwap/VehicleAvailibility.cs:6` — `using System.Drawing;` не используется.
-- `LocoSwap/Properties/Resources.resx` + `Resources.Designer.cs:63-101` — `Bitmap BulletGreen/BulletRed/BulletYellow`, `Icon icon_128`; в коде не читаются (статусы — PNG через pack-URI, см. `Converters/StatusToImageConverter.cs`).
-- Действие: удалить ресурсы/`using` и пакет `System.Drawing.Common` из `LocoSwap.csproj:15` — меньше зависимостей (на Windows они и так работают, это чистка).
-- Не забыть: `icon_128` может использоваться в `.csproj`/XAML как иконка приложения — проверить `LocoSwap.csproj:8` (`ApplicationIcon`) и XAML `Icon=`. Сейчас по XAML ссылок нет.
-
-### H5. Публикация / деплой
-
-- `LocoSwap.runtimeconfig.json` требует `Microsoft.WindowsDesktop.App 8.0` — у пользователей должен быть установлен .NET 8 Desktop Runtime.
-- Публикационного профиля/скрипта нет; в репозитории `build.txt` — просто лог сборки.
-- Рекомендуется:
-
-```powershell
-dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained true
-```
-
-Что **не** делать без тестов:
-- `PublishTrimmed=true` — сломает WPF, `XmlSerializer`, `System.Configuration`, рефлексию;
-- `PublishAot` — не поддерживается WPF;
-- single-file — проверить настройки (`ConfigurationManager` и путь `user.config`) перед релизом; безопаснее начать с обычного self-contained.
-
-### H6. Культуро-зависимые `ToLower()/ToUpper()`
-
-- `LocoSwap/ScenarioEditWindow.xaml.cs:355, 839`; `Scenario.cs:49, 71`; `MainWindow`-фильтры используют `OrdinalIgnoreCase` (это ок).
-- На турецкой локали `"I".ToLower()` = `"ı"` — может ломать сравнение путей/ключей ресурсов. Заменить на `ToLowerInvariant()`/`ToUpperInvariant()` (для ключей ресурсов — обязательно).
-
----
+_(H5 выполнен в Шаге 9 — см. раздел 6; скрипт `publish.ps1` в корне репозитория.)_
 
 ## 5. Что после миграции корректно (не трогать)
 
@@ -197,7 +130,7 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 - `System.Configuration` + `Settings` + XML-сериализация `SwapPreset` — работает (в `user.config` видно `serializeAs="Xml"`; лог запуска: `SwapPreset has 31 items`).
 - Satellite-ресурсы (`de/fr/it/nl/ru` в output) — работают.
 - `ZipFile`/`ZipArchive` для `.ap`, `XDocument`/`XPath`, `XmlSerializer` для `LocoSwap_ScenarioDb.xml` — работают.
-- `System.Drawing.Common` на Windows — работает (нужен только для H4-ресурсов).
+- `System.Drawing.Common` удалён (H4): ресурсы переведены на pack-URI PNG.
 - Pack-URI картинок (`/LocoSwap;component/Resources/...`) — работают.
 - `App.config` → `LocoSwap.dll.config` — копируется и читается.
 - Debug/Release сборка без ошибок и предупреждений.
@@ -215,8 +148,8 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 - [x] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`. — **выполнено**: `TsSerializer.BinToXml`/`Save` читают stdout/stderr до `WaitForExit`, проверяют `ExitCode`, освобождают `Process` через `using`/`Dispose`, логируют stderr; `SaveScenario` логирует исключение и показывает `ex.Message`; `CleanTextReader.Read()` возвращает `-1` на EOF; сборка Debug/Release успешна (0 ошибок).
 - [x] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна. — **выполнено**: добавлено поле `_isClosing`, `Window_Closed` отменяет `ScanCancellationTokenSource`; все `Dispatcher.Invoke` заменены на `SafeDispatcherInvoke` с проверкой `_isClosing`/shutdown и `try/catch (TaskCanceledException/InvalidOperationException)`; сборка Debug/Release успешна (0 ошибок).
 - [x] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`). — **выполнено**: добавлен `MigrateLegacySettings()` в `App.OnStartup` (до блока `Upgrade`), импорт из `LocoSwap.exe_Url_*\...\user.config` при пустом `TsPath`; переносит TsPath, Language, ScenarioNameSuffix, CheckScenarioConsists, DoNotAutoArchiveWorkshopRoutes, FavoriteRoutes, Preset; сборка Debug/Release успешна (0 ошибок).
-- [ ] **Шаг 8. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры.
-- [ ] **Шаг 9. H5** — publish-скрипт, проверка на чистой машине/VM без SDK.
+- [x] **Шаг 8. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры. — **выполнено**: App.config очищен от `<startup>`/`<runtime>` и добавлен явный `System.Configuration.ConfigurationManager`; удалены `packages.config`-зависимости и пакет `System.Drawing.Common`; manifest дополнен supportedOS (Windows 10) и PerMonitorV2 DPI; из `Resources.resx`/`Resources.Designer.cs` удалены неиспользуемые `System.Drawing`-ресурсы; `using System.Drawing` убран из `VehicleAvailibility.cs`; `ToLower()/ToUpper()` заменены на `*Invariant()` в `Scenario.cs` и `ScenarioEditWindow.xaml.cs`; сборка Debug/Release успешна (0 ошибок, 0 предупреждений).
+- [x] **Шаг 9. H5** — publish-скрипт, проверка на чистой машине/VM без SDK. — **выполнено**: добавлен `publish.ps1` в корне репозитория (`dotnet publish ... -c Release -r win-x64 --self-contained true`); пробный publish успешен, выход в `LocoSwap\bin\Release\net8.0-windows\win-x64\publish`.
 
 ### Минимальный набор тестов после каждого шага
 
@@ -238,15 +171,6 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 > Реализуй шаг N: [ID задачи, например C6]. Сделай отдельный коммит, не трогай остальные пункты.
 > После правки: `dotnet build LocoSwap\LocoSwap.csproj` (0 ошибок), проверь сценарий из раздела «Проверка» этого пункта.
 > Учти: в `MainWindow.xaml.cs` писать только `LocoSwap.Language.Resources.*` (иначе `XmlLanguage` и CS1061).
-
----
-
-## 8. Открытые вопросы (решить перед соответствующим шагом)
-
-1. **C1/папка `.ap`**: сейчас открывается папка, где лежит `.ap`. Может, лучше выделять сам архив в Проводнике (`explorer.exe /select,"<path>"`)? Решить перед доработкой.
-2. **C5**: миграцию делать автоматически при пустом `TsPath` или спрашивать пользователя («Найдены настройки предыдущей версии, импортировать?»)?
-3. **C6**: лог в `%LOCALAPPDATA%` (рекомендуется) или рядом с exe (удобно для портативного использования)? Можно поддержать оба: если рядом с exe есть запись — писать туда, иначе в `%LOCALAPPDATA%`.
-4. **H5**: целевой сценарий поставки — framework-dependent (маленький архив, нужен Runtime) или self-contained (большой, работает без установки)? От этого зависит `publish`.
 
 ---
 

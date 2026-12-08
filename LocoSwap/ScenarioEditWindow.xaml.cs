@@ -368,7 +368,7 @@ SafeDispatcherInvoke((Action)delegate
                     Log.Debug("Trying ap file {0}", item.value);
                     using (var zipFile = ZipFile.OpenRead(item.value))
                     {
-                        var binEntries = zipFile.Entries.Where(entry => { return entry.FullName.ToLower().StartsWith("railvehicles/") && entry.FullName.EndsWith(".bin"); }).ToList();
+                        var binEntries = zipFile.Entries.Where(entry => { return entry.FullName.ToLowerInvariant().StartsWith("railvehicles/") && entry.FullName.EndsWith(".bin"); }).ToList();
 
                         if (!binEntries.Any())
                         {
@@ -860,7 +860,7 @@ private void Window_Closed(object sender, EventArgs e)
 
                 foreach (DirectoryItem dir in DirectoryTree.Items)
                 {
-                    if (dir.Name.ToLower()[0] == ch)
+                    if (dir.Name.ToLowerInvariant()[0] == ch)
                     {
                         dir.IsSelected = true;
                         TreeViewItem tvi = DirectoryTree.ItemContainerGenerator.ContainerFromItem(dir) as TreeViewItem;

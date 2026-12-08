@@ -46,7 +46,7 @@ namespace LocoSwap
         public uint Duration { get; set; } = 0;
         public string Author { get; set; }
         public Seasons Season { get; set; }
-        public string LocalizedSeason { get { return Language.Resources.ResourceManager.GetString("season_" + Season.ToString().ToLower(), Language.Resources.Culture); }  }
+        public string LocalizedSeason { get { return Language.Resources.ResourceManager.GetString("season_" + Season.ToString().ToLowerInvariant(), Language.Resources.Culture); }  }
         public ScenarioDb.ScenarioCompletion Completion {
             get {
                 ScenarioDb.ScenarioCompletion completionFromSDB = ScenarioDb.getScenarioDbInfos(RouteId, Id);
@@ -68,7 +68,7 @@ namespace LocoSwap
                 }
                 else
                 {
-                    return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToLower(), Language.Resources.Culture);
+                    return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToLowerInvariant(), Language.Resources.Culture);
                 }
             }
         }
