@@ -23,6 +23,13 @@
 - для сценария из `.ap` (нет своей папки) открывается папка, где лежит `.ap`;
 - ошибки логируются и показываются `MessageBox` (больше не «тихий» выход).
 
+Коммит `525aaba` — C2, диагностика необработанных исключений (`App.xaml.cs`):
+
+- `debug.log` больше не удаляется на старте: текущий запуск — `debug.log`, предыдущий — `debug.1.log`, более старые архивы удаляются (хранятся ровно два лога);
+- `Current_DispatcherUnhandledException` / `CurrentDomain_UnhandledException` пишут полное исключение (`Log.Error(exception, ...)`), делают `Log.CloseAndFlush()`, показывают `MessageBox` и завершают приложение;
+- в `CurrentDomain_UnhandledException` завершение выполняется через `Dispatcher.BeginInvoke` (событие может прийти из фонового потока), каст `ExceptionObject` заменён на `as Exception`;
+- добавлен `OnExit` с `Log.CloseAndFlush()`.
+
 Важная деталь для будущих правок в `MainWindow.xaml.cs`:
 в этом файле **нельзя** писать `Language.Resources.*` — `Language` резолвится в `System.Windows.Markup.XmlLanguage` (ошибка CS1061). Используйте `LocoSwap.Language.Resources.*` (см. `Delete_Scenarios_Click`).
 
@@ -114,61 +121,6 @@ public static void OpenManual()
 
 ---
 
-### C2. Глобальный обработчик исключений гасит приложение молча (корень «без ошибок»)
-
-- Файл: `LocoSwap/App.xaml.cs:175-187` (`Current_DispatcherUnhandledException`, `CurrentDomain_UnhandledException`).
-- Файл: `LocoSwap/App.xaml.cs:25-28` — **`debug.log` удаляется при каждом старте**.
-- Файл: `LocoSwap/App.xaml.cs:35-41` — логгер относительный, без `CloseAndFlush` при выходе.
-
-Как исправить:
-
-1. Не удалять `debug.log` на старте (или архивировать предыдущий: `debug.1.log`, `debug.2.log` …).
-2. В обработчике: записать полное исключение, показать `MessageBox`, сбросить лог, затем корректно завершить.
-
-```csharp
-private void Current_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
-{
-    e.Handled = true;
-
-    try
-    {
-        Log.Error(e.Exception, "Uncaught UI exception");
-        Log.CloseAndFlush();
-    }
-    catch { /* логирование не должно мешать показать ошибку */ }
-
-    try
-    {
-        MessageBox.Show(
-            e.Exception.GetType().Name + ": " + e.Exception.Message + Environment.NewLine +
-            Environment.NewLine + "Подробности в debug.log",
-            "LocoSwap", MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-    catch { }
-
-    Current.Shutdown();
-}
-```
-
-3. Аналогично для `CurrentDomain_UnhandledException` (там `e.ExceptionObject as Exception`).
-4. Добавить `OnExit`:
-
-```csharp
-protected override void OnExit(ExitEventArgs e)
-{
-    Log.CloseAndFlush();
-    base.OnExit(e);
-}
-```
-
-Примечания:
-- `Log.CloseAndFlush()` закрывает логгер; после этого писать в него нельзя. Если нужен «не убивать процесс» вариант — не закрывать логгер, а `Log.Information("...")` + `Log.CloseAndFlush()` только в `OnExit`.
-- `MessageBox` может сам бросить исключение (например, при завершении — `InvalidOperationException`), поэтому `try/catch` обязателен.
-
-Проверка: временно бросить исключение по кнопке → появляется сообщение, в логе есть стек, процесс завершается штатно.
-
----
-
 ### C3. `FileSystemWatcher` — локальная переменная (может быть собран GC)
 
 - Файл: `LocoSwap/MainWindow.xaml.cs:53-62`.
@@ -206,7 +158,7 @@ _sdbWatcher.Created += OnSDBCacheUpdate;
 
 Проблемы:
 
-1. `Dictionary` пересоздаётся/заполняется в фоновом потоке (`MainWindow.ReadScenarioDb` → `Task.Run`), а читается из UI (фильтр, `Completion`, `LocalizedCompletion`). На .NET 8 чтение во время записи может бросить `InvalidOperationException` → необработанное исключение → молчаливое закрытие (C2).
+1. `Dictionary` пересоздаётся/заполняется в фоновом потоке (`MainWindow.ReadScenarioDb` → `Task.Run`), а читается из UI (фильтр, `Completion`, `LocalizedCompletion`). На .NET 8 чтение во время записи может бросить `InvalidOperationException` в UI-потоке.
 2. `getScenarioDbInfos` / `getScenarioDbRouteInfos` не проверяют `scenarioDb` на `null` (в `Init` до старта задачи он `null`).
 3. Сценарий «Архивировать маршрут» при `dbState != Loaded`: пользователь подтверждает «Да» → `getScenarioDbRouteInfos` → потенциальный NRE.
 4. `getScenarioDbRouteInfos` отдаёт ссылку на внутренний словарь — вызывающий код может его менять.
@@ -434,7 +386,7 @@ public override int Read()
 ### M4. `async void` + `Dispatcher.Invoke` после закрытия окна
 
 - Файл: `LocoSwap/ScenarioEditWindow.xaml.cs:132-173` (`ReadScenario`), `291-409` (`LookupVehicles`), `143/162/315/374` — `Dispatcher.Invoke`.
-- Если закрыть окно во время сканирования/загрузки, `Dispatcher.Invoke` бросит `TaskCanceledException`/`InvalidOperationException` в `async void` → необработанное исключение (и, без C2, тихий выход).
+- Если закрыть окно во время сканирования/загрузки, `Dispatcher.Invoke` бросит `TaskCanceledException`/`InvalidOperationException` в `async void` → необработанное исключение.
 
 Как исправить: проверять `IsLoaded`/`_isClosing`, оборачивать `Dispatcher.Invoke` в `try/catch (TaskCanceledException)`, отменять `ScanCancellationTokenSource` в `Closed`.
 
@@ -530,16 +482,15 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 
 Каждый пункт — отдельный коммит, чтобы легко откатывать.
 
-- [x] **Шаг 1. C2** — диагностика: не удалять лог, `MessageBox` + `CloseAndFlush`, `OnExit`. Это фундамент: после него любые дальнейшие баги видны.
-- [ ] **Шаг 2. C6** — перенести `temp` в `%TEMP%\LocoSwap`, лог в `%LOCALAPPDATA%\LocoSwap\logs`, руководство от `AppContext.BaseDirectory`. Проверить сохранение сценария (там используется `GetTempDir()` и `StartsWith` в `TsSerializer`).
-- [ ] **Шаг 3. C1** — `OpenManual` через shell + ресурс сообщения.
-- [ ] **Шаг 4. C3** — `FileSystemWatcher` в поле + `Dispose`.
-- [ ] **Шаг 5. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety.
-- [ ] **Шаг 6. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`.
-- [ ] **Шаг 7. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна.
-- [ ] **Шаг 8. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`).
-- [ ] **Шаг 9. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры.
-- [ ] **Шаг 10. H5** — publish-скрипт, проверка на чистой машине/VM без SDK.
+- [ ] **Шаг 1. C6** — перенести `temp` в `%TEMP%\LocoSwap`, лог в `%LOCALAPPDATA%\LocoSwap\logs`, руководство от `AppContext.BaseDirectory`. Проверить сохранение сценария (там используется `GetTempDir()` и `StartsWith` в `TsSerializer`).
+- [ ] **Шаг 2. C1** — `OpenManual` через shell + ресурс сообщения.
+- [ ] **Шаг 3. C3** — `FileSystemWatcher` в поле + `Dispose`.
+- [ ] **Шаг 4. C4** — блокировки в `ScenarioDb`, копии словарей, null-safety.
+- [ ] **Шаг 5. M1, M2, M3** — `serz` (чтение потоков/exit code/Dispose), понятные ошибки сохранения, EOF в `CleanTextReader`.
+- [ ] **Шаг 6. M4** — отмена/защита `Dispatcher.Invoke` при закрытии окна.
+- [ ] **Шаг 7. C5** — миграция настроек (только после ручного теста на копиях старых `user.config`).
+- [ ] **Шаг 8. H1-H4, H6** — чистка конфига/пакетов/manifest/ресурсов/культуры.
+- [ ] **Шаг 9. H5** — publish-скрипт, проверка на чистой машине/VM без SDK.
 
 ### Минимальный набор тестов после каждого шага
 
@@ -558,7 +509,7 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 
 > Проект `E:\Документы\GitHub\LocoSwap` (WPF, net8.0-windows), ветка `dev`.
 > Прочитай `NET8_MIGRATION_AUDIT.md` в корне репозитория — это согласованный план после перехода с .NET Framework 4.8.
-> Реализуй шаг N: [ID задачи, например C2]. Сделай отдельный коммит, не трогай остальные пункты.
+> Реализуй шаг N: [ID задачи, например C6]. Сделай отдельный коммит, не трогай остальные пункты.
 > После правки: `dotnet build LocoSwap\LocoSwap.csproj` (0 ошибок), проверь сценарий из раздела «Проверка» этого пункта.
 > Учти: в `MainWindow.xaml.cs` писать только `LocoSwap.Language.Resources.*` (иначе `XmlLanguage` и CS1061).
 
@@ -567,10 +518,9 @@ dotnet publish LocoSwap\LocoSwap.csproj -c Release -r win-x64 --self-contained t
 ## 8. Открытые вопросы (решить перед соответствующим шагом)
 
 1. **C1/папка `.ap`**: сейчас открывается папка, где лежит `.ap`. Может, лучше выделять сам архив в Проводнике (`explorer.exe /select,"<path>"`)? Решить перед доработкой.
-2. **C2**: всегда завершать приложение при необработанном исключении или пытаться продолжить (`e.Handled = true` без `Shutdown`)? Продолжение может оставить приложение в невалидном состоянии; для утилиты, меняющей файлы, безопаснее завершение.
-3. **C5**: миграцию делать автоматически при пустом `TsPath` или спрашивать пользователя («Найдены настройки предыдущей версии, импортировать?»)?
-4. **C6**: лог в `%LOCALAPPDATA%` (рекомендуется) или рядом с exe (удобно для портативного использования)? Можно поддержать оба: если рядом с exe есть запись — писать туда, иначе в `%LOCALAPPDATA%`.
-5. **H5**: целевой сценарий поставки — framework-dependent (маленький архив, нужен Runtime) или self-contained (большой, работает без установки)? От этого зависит `publish`.
+2. **C5**: миграцию делать автоматически при пустом `TsPath` или спрашивать пользователя («Найдены настройки предыдущей версии, импортировать?»)?
+3. **C6**: лог в `%LOCALAPPDATA%` (рекомендуется) или рядом с exe (удобно для портативного использования)? Можно поддержать оба: если рядом с exe есть запись — писать туда, иначе в `%LOCALAPPDATA%`.
+4. **H5**: целевой сценарий поставки — framework-dependent (маленький архив, нужен Runtime) или self-contained (большой, работает без установки)? От этого зависит `publish`.
 
 ---
 
@@ -595,4 +545,4 @@ Select-String -Path LocoSwap\*.cs -Pattern "Process\.Start" |
 - Идентификатор настроек: `LocoSwap.exe_Url_*` (Framework) → `LocoSwap_Url_*` (.NET 8).
 - `App.config` копируется как `LocoSwap.dll.config`; `System.Configuration.ConfigurationManager` есть в WindowsDesktop 8.
 - Debug и Release собираются чисто; `bin\Release\net8.0-windows` содержит `temp` и `debug.log` — признак запуска с cwd = папка сборки.
-- Реальный `debug.log` (08.12.26 23:44) заканчивается на «SDB is read» — падение в тот запуск не логировалось (перекликается с C2/C6).
+- Реальный `debug.log` (08.12.26 23:44) заканчивается на «SDB is read» — падение в тот запуск не логировалось (перекликается с C6).
