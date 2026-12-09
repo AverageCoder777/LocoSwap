@@ -60,26 +60,34 @@ namespace LocoSwap
             string actualBinPath = Path.Combine(Properties.Settings.Default.TsPath, "Assets", binPath);
             if (selfAvalibility.InApFile)
             {
-                using (var zipFile = ZipFile.OpenRead(selfAvalibility.ApPath))
+                try
                 {
-                    var binEntry = zipFile.Entries.Where(entry => entry.FullName == selfAvalibility.PathWithinAp).FirstOrDefault();
-                    if (binEntry == null)
+                    using (var zipFile = ZipFile.OpenRead(selfAvalibility.ApPath))
                     {
-                        throw new Exception("Unable to load vehicle: bin file not found within .ap file");
-                    }
-                    var baseName = Path.GetFileNameWithoutExtension(selfAvalibility.PathWithinAp);
-                    var tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
-                    actualBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
-                    Utilities.RemoveFile(actualBinPath);
-                    using (var fileStream = new FileStream(actualBinPath, FileMode.Create))
-                    {
-                        using (var entryStream = binEntry.Open())
+                        var binEntry = zipFile.Entries.Where(entry => entry.FullName == selfAvalibility.PathWithinAp).FirstOrDefault();
+                        if (binEntry == null)
                         {
-                            entryStream.CopyTo(fileStream);
+                            throw new Exception("Unable to load vehicle: bin file not found within .ap file");
                         }
-                        fileStream.Flush();
+                        var baseName = Path.GetFileNameWithoutExtension(selfAvalibility.PathWithinAp);
+                        var tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
+                        actualBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
+                        Utilities.RemoveFile(actualBinPath);
+                        using (var fileStream = new FileStream(actualBinPath, FileMode.Create))
+                        {
+                            using (var entryStream = binEntry.Open())
+                            {
+                                entryStream.CopyTo(fileStream);
+                            }
+                            fileStream.Flush();
+                        }
+                        Log.Debug("Extract to {0}", actualBinPath);
                     }
-                    Log.Debug("Extract to {0}", actualBinPath);
+                }
+                catch (InvalidDataException e)
+                {
+                    Log.Error("Could not read .ap archive {0}: {1}", selfAvalibility.ApPath, e.Message);
+                    throw new Exception("Unable to load vehicle: corrupted .ap archive", e);
                 }
             }
 

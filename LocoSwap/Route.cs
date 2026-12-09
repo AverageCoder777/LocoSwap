@@ -245,10 +245,18 @@ namespace LocoSwap
                 foreach (string apPath in apFiles)
                 {
                     bool containsRouteProperties = false;
-                    using (ZipArchive zipFile = ZipFile.OpenRead(apPath))
+                    try
                     {
-                        ZipArchiveEntry apEntry = zipFile.Entries.Where(entry => entry.FullName == "RouteProperties.xml").FirstOrDefault();
-                        containsRouteProperties = apEntry != null;
+                        using (ZipArchive zipFile = ZipFile.OpenRead(apPath))
+                        {
+                            ZipArchiveEntry apEntry = zipFile.Entries.Where(entry => entry.FullName == "RouteProperties.xml").FirstOrDefault();
+                            containsRouteProperties = apEntry != null;
+                        }
+                    }
+                    catch (InvalidDataException e)
+                    {
+                        Log.Error("Could not read .ap archive {0}: {1}", apPath, e.Message);
+                        containsRouteProperties = false;
                     }
                     if (containsRouteProperties)
                     {

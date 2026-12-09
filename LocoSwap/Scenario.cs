@@ -201,6 +201,12 @@ namespace LocoSwap
                         break;
                 }
             }
+            catch (InvalidDataException e)
+            {
+                Log.Error("Error reading .ap archive {0}: {1}", ApFileName, e.Message);
+                Name = Language.Resources.error_cannot_read_scenario;
+                return;
+            }
             catch (XmlException e)
             {
                 Log.Error("Exception caught when trying to load ScenarioProperties.xml: {0}", e);
@@ -245,11 +251,19 @@ namespace LocoSwap
             }
             else
             {
-                using ZipArchive apFile = ZipFile.OpenRead(ApFileName);
-                ZipArchiveEntry binEntry = apFile.Entries.FirstOrDefault(entry => entry.FullName == "Scenarios/" + Id + "/Scenario.bin") ?? throw new Exception("Unable to load scenario: bin file not found within .ap file " + ApFileName + " and Id " + Id);
-                string extractPath = Path.Combine(Utilities.GetTempDir(), "Scenario.bin");
-                binEntry.ExtractToFile(extractPath, true);
-                scenarioBinDir = Utilities.GetTempDir();
+                try
+                {
+                    using ZipArchive apFile = ZipFile.OpenRead(ApFileName);
+                    ZipArchiveEntry binEntry = apFile.Entries.FirstOrDefault(entry => entry.FullName == "Scenarios/" + Id + "/Scenario.bin") ?? throw new Exception("Unable to load scenario: bin file not found within .ap file " + ApFileName + " and Id " + Id);
+                    string extractPath = Path.Combine(Utilities.GetTempDir(), "Scenario.bin");
+                    binEntry.ExtractToFile(extractPath, true);
+                    scenarioBinDir = Utilities.GetTempDir();
+                }
+                catch (InvalidDataException e)
+                {
+                    Log.Error("Could not read .ap archive {0}: {1}", ApFileName, e.Message);
+                    throw;
+                }
             }
 
             ScenarioXml = TsSerializer.Load(Path.Combine(scenarioBinDir, "Scenario.bin"));

@@ -1,3 +1,9 @@
+# CHANGELOG 1.8.1.0 (09-12-2026)
+* Ported project to .NET 11 (net11.0-windows / net11.0)
+* Removed explicit System.Configuration.ConfigurationManager reference
+* Updated test packages to .NET 11 compatible versions
+* Added CRC32/ZIP error handling for .ap archives
+
 # CHANGELOG 1.6.1.0 (05-01-2024)
 * When selecting a missing vehicle, automatically focus the closest matching asset folder
 * Add Dutch translation
