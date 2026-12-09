@@ -1,5 +1,3 @@
-﻿using LocoSwap.Properties;
-using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -10,6 +8,8 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.XPath;
+using LocoSwap.Properties;
+using Serilog;
 
 namespace LocoSwap
 {
@@ -136,7 +136,10 @@ namespace LocoSwap
                     ZipArchiveEntry scenarioPropertiesFile = apFile.Entries.FirstOrDefault(file => file.FullName == "Scenarios/" + id + "/ScenarioProperties.xml");
 
                     using MemoryStream ms = new();
-                    scenarioPropertiesFile.Open().CopyTo(ms);
+                    using (Stream entryStream = scenarioPropertiesFile.Open())
+                    {
+                        entryStream.CopyTo(ms);
+                    }
                     ms.Position = 0;
                     ScenarioProperties = XDocument.Parse(new StreamReader(ms).ReadToEnd());
                 }
@@ -400,7 +403,7 @@ namespace LocoSwap
             if (entriesFound.FirstOrDefault() != null) return;
 
             XElement entry = new XElement("iBlueprintLibrary-cBlueprintSetID");
-            Random idRandom = new Random();
+            Random idRandom = Random.Shared;
 
             int id;
             do
@@ -495,7 +498,7 @@ namespace LocoSwap
 
                 cElement.Add(disabledEngine, awsTimer, awsExpired, tpwsDistance);
 
-                Random idRandom = new();
+                Random idRandom = Random.Shared;
 
                 int id;
                 do
@@ -762,12 +765,17 @@ namespace LocoSwap
                     using ZipArchive apFile = ZipFile.OpenRead(ApFileName);
                     string destDir = Route.GetRouteDirectory(RouteId);
                     string prefix = "Scenarios/" + Id + "/";
+                    string targetDir = Path.GetFullPath(Path.Combine(destDir, "Scenarios", Id));
                     foreach (ZipArchiveEntry entry in apFile.Entries)
                     {
                         if (entry.FullName.StartsWith(prefix) && !string.IsNullOrEmpty(entry.Name))
                         {
-                            string relativePath = entry.FullName.Substring(prefix.Length);
-                            string destPath = Path.Combine(destDir, "Scenarios", Id, relativePath);
+                            string relativePath = entry.FullName.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar);
+                            string destPath = Path.GetFullPath(Path.Combine(targetDir, relativePath));
+                            if (!destPath.StartsWith(targetDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new Exception("Unsafe path in archive entry: " + entry.FullName);
+                            }
                             Directory.CreateDirectory(Path.GetDirectoryName(destPath));
                             entry.ExtractToFile(destPath, true);
                         }
@@ -789,7 +797,7 @@ namespace LocoSwap
                 NewLineHandling = NewLineHandling.None
             };
 
-            FileStream stream = new(propertiesXmlPath, FileMode.Create);
+            using FileStream stream = new(propertiesXmlPath, FileMode.Create);
             if (Settings.Default.ScenarioNameSuffix != "")
             {
                 IEnumerable<XElement> displayNameLanguageNodes = ScenarioProperties.XPathSelectElements("/cScenarioProperties/DisplayName/Localisation-cUserLocalisedString/*");
@@ -807,11 +815,10 @@ namespace LocoSwap
                 ScenarioProperties.Save(writer);
             }
             stream.Flush();
-            stream.Close();
 
             TsSerializer.Save(ScenarioXml, Path.Combine(Utilities.GetTempDir(), "Scenario.bin"));
 
-            var timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            var timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             var scenarioFileName = Path.Combine(ScenarioDirectory, "Scenario.bin");
             var scenarioBackupFileName = Path.Combine(ScenarioDirectory, string.Format("ScenarioBackup-{0}.bin", timestamp));
             var scenarioPropertiesFileName = Path.Combine(ScenarioDirectory, "ScenarioProperties.xml");

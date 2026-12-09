@@ -1,4 +1,3 @@
-﻿using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -7,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Windows;
 using System.Xml.Linq;
+using Serilog;
 
 namespace LocoSwap
 {
@@ -68,7 +68,7 @@ namespace LocoSwap
                         throw new Exception("Unable to load vehicle: bin file not found within .ap file");
                     }
                     var baseName = Path.GetFileNameWithoutExtension(selfAvalibility.PathWithinAp);
-                    var tempName = string.Format("{0}-{1}.bin", baseName, Utilities.StaticRandom.Instance.Next(10000, 99999));
+                    var tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
                     actualBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
                     Utilities.RemoveFile(actualBinPath);
                     using (var fileStream = new FileStream(actualBinPath, FileMode.Create))

@@ -1,7 +1,8 @@
-﻿using Serilog;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Xml;
+using Serilog;
 
 namespace LocoSwap
 {
@@ -120,15 +121,17 @@ namespace LocoSwap
                         newState = DBState.Loaded;
 
                         // Uncompressed DB can be quite large, we delete it now instead of waiting for the next LocoSwap launch
-                        try { File.Delete(xmlScenarioDbPath); } catch { }
+                        try { File.Delete(xmlScenarioDbPath); } catch (Exception ex) { Log.Warning(ex, "Could not delete temporary SDB xml"); }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        Log.Warning(ex, "Error parsing SDB xml");
                         newState = DBState.Error;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Log.Warning(ex, "Error reading SDB");
                     newState = DBState.Error;
                 }
             }

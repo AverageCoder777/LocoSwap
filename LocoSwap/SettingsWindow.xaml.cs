@@ -1,7 +1,7 @@
-﻿using LocoSwap.Properties;
-using Serilog;
 using System.Collections.ObjectModel;
 using System.Windows;
+using LocoSwap.Properties;
+using Serilog;
 
 namespace LocoSwap
 {

@@ -1,0 +1,22 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore LocoSwap\LocoSwap.csproj
+      - name: Build
+        run: dotnet build LocoSwap\LocoSwap.csproj -c Release --no-restore
+      - name: Format check
+        run: dotnet format --verify-no-changes

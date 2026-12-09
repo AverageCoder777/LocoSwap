@@ -1,11 +1,9 @@
-﻿using System.IO.Compression;
-using LocoSwap.Properties;
-using Serilog;
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -14,6 +12,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using LocoSwap.Properties;
+using Serilog;
 
 namespace LocoSwap
 {
@@ -22,12 +22,15 @@ namespace LocoSwap
     /// </summary>
     public partial class MainWindow : Window
     {
+        private bool _isClosing;
         public ObservableCollection<Route> Routes { get; } = new ObservableCollection<Route>();
         public ObservableCollection<Scenario> Scenarios { get; } = new ObservableCollection<Scenario>();
         public string WindowTitle { get; set; } = "LocoSwap";
         public MainWindow(string routeId = null, string scenarioId = null, int? consistIndex = null, int? vehicleIndex = null)
         {
             InitializeComponent();
+            _isClosing = false;
+            Closing += (s, e) => _isClosing = true;
             UpdateColumnVisibility();
 
             DataContext = this;
@@ -370,25 +373,48 @@ namespace LocoSwap
                 );
         }
 
+        private void SafeDispatcherInvoke(Action action)
+        {
+            if (_isClosing) return;
+            try
+            {
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+                dispatcher.Invoke(action);
+            }
+            catch (TaskCanceledException) { }
+            catch (InvalidOperationException) { }
+        }
+
         public async void ReadScenarioDb()
         {
-            Task readDbTask = Task.Run(() =>
+            try
             {
-                ScenarioDb.ParseScenarioDb();
-            });
+                Task readDbTask = Task.Run(() =>
+                {
+                    ScenarioDb.ParseScenarioDb();
+                });
 
-            Log.Debug("ReadScenarioDb is about to invoke parallel read");
+                Log.Debug("ReadScenarioDb is about to invoke parallel read");
 
-            await Task.WhenAll(readDbTask);
+                await Task.WhenAll(readDbTask);
 
-            Log.Debug("SDB is read, refreshing scenarios list");
+                Log.Debug("SDB is read, refreshing scenarios list");
 
-            // Refresh scenario list with completion
-            // Use Dispatcher to update UI on the main (UI) thread
-            Application.Current.Dispatcher.Invoke(() =>
+                if (_isClosing) return;
+
+                // Refresh scenario list with completion
+                // Use Dispatcher to update UI on the main (UI) thread
+                SafeDispatcherInvoke(() =>
+                {
+                    if (_isClosing) return;
+                    CollectionViewSource.GetDefaultView(ScenarioList.ItemsSource).Refresh();
+                });
+            }
+            catch (Exception e)
             {
-                CollectionViewSource.GetDefaultView(ScenarioList.ItemsSource).Refresh();
-            });
+                Log.Error(e, "ReadScenarioDb failed");
+            }
         }
 
         private void OnSDBCacheUpdate(object sender, FileSystemEventArgs e)

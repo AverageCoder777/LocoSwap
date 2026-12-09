@@ -1,10 +1,10 @@
-﻿using Serilog;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using Serilog;
 
 namespace LocoSwap
 {
@@ -40,7 +40,7 @@ namespace LocoSwap
         {
             FileInfo binInfo = new FileInfo(binPath);
             string baseName = Path.GetFileNameWithoutExtension(binInfo.Name);
-            string tempName = string.Format("{0}-{1}.bin", baseName, Utilities.StaticRandom.Instance.Next(10000, 99999));
+            string tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
 
             string tempBinPath;
             string tempXmlPath;
@@ -60,12 +60,13 @@ namespace LocoSwap
                 tempXmlPath = Path.ChangeExtension(tempBinPath, "xml");
             }
 
-            Process serz = InvokeSerz(tempBinPath);
-            string stdout = serz.StandardOutput.ReadToEnd();
-            string stderr = serz.StandardError.ReadToEnd();
-            serz.WaitForExit();
+            using Process serz = InvokeSerz(tempBinPath);
+            var stdoutTask = serz.StandardOutput.ReadToEndAsync();
+            var stderrTask = serz.StandardError.ReadToEndAsync();
+            serz.WaitForExitAsync().GetAwaiter().GetResult();
+            string stdout = stdoutTask.GetAwaiter().GetResult();
+            string stderr = stderrTask.GetAwaiter().GetResult();
             int exitCode = serz.ExitCode;
-            serz.Dispose();
             if (exitCode != 0)
             {
                 Log.Warning("serz failed ({ExitCode}): {Stderr}", exitCode, stderr);
@@ -91,28 +92,27 @@ namespace LocoSwap
                 NewLineHandling = NewLineHandling.None
             };
 
-            FileStream stream = new FileStream(xmlPath, FileMode.Create);
+            using FileStream stream = new FileStream(xmlPath, FileMode.Create);
             using (XmlWriter writer = XmlWriter.Create(stream, xmlWriterSettings))
             {
                 document.Save(writer);
             }
             stream.Flush();
-            stream.Close();
 
-            using (Process serz = InvokeSerz(xmlPath))
+            using Process serz = InvokeSerz(xmlPath);
+            var stdoutTask = serz.StandardOutput.ReadToEndAsync();
+            var stderrTask = serz.StandardError.ReadToEndAsync();
+            serz.WaitForExitAsync().GetAwaiter().GetResult();
+            string stdout = stdoutTask.GetAwaiter().GetResult();
+            string stderr = stderrTask.GetAwaiter().GetResult();
+            Log.Debug("Serz output: {0}", stdout);
+            if (serz.ExitCode != 0)
             {
-                string stdout = serz.StandardOutput.ReadToEnd();
-                string stderr = serz.StandardError.ReadToEnd();
-                serz.WaitForExit();
-                Log.Debug("Serz output: {0}", stdout);
-                if (serz.ExitCode != 0)
-                {
-                    Log.Warning("serz failed ({ExitCode}): {Stderr}", serz.ExitCode, stderr);
-                    throw new Exception($"serz failed ({serz.ExitCode}): {stderr}");
-                }
-                if (!string.IsNullOrWhiteSpace(stderr))
-                    Log.Warning("serz stderr: {Stderr}", stderr);
+                Log.Warning("serz failed ({ExitCode}): {Stderr}", serz.ExitCode, stderr);
+                throw new Exception($"serz failed ({serz.ExitCode}): {stderr}");
             }
+            if (!string.IsNullOrWhiteSpace(stderr))
+                Log.Warning("serz stderr: {Stderr}", stderr);
 
             return;
         }

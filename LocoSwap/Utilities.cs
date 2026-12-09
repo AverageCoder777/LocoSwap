@@ -1,4 +1,3 @@
-﻿using LocoSwap.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -6,10 +5,11 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Xml.Linq;
+using LocoSwap.Properties;
 
 namespace LocoSwap
 {
-    static class Utilities
+    public static class Utilities
     {
         private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
         public static string GetTempDir()

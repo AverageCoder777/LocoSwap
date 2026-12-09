@@ -1,5 +1,3 @@
-﻿using LocoSwap.Properties;
-using Serilog;
 using System;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -13,6 +11,8 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Xml.Linq;
 using System.Xml.Serialization;
+using LocoSwap.Properties;
+using Serilog;
 
 namespace LocoSwap
 {

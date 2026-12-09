@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -145,47 +145,55 @@ namespace LocoSwap
 
         public async void ReadScenario()
         {
-            IProgress<int> progress = new Progress<int>(value => { ViewModel.LoadingProgress = value; });
-            ViewModel.LoadingInformation = LocoSwap.Language.Resources.reading_scenario_files;
-
-            List<Task> tasks = new List<Task>();
-            var readConsistsTask = Task.Run(() =>
+            try
             {
-                ViewModel.Scenario.ReadScenario(progress);
-                List<Consist> ret = ViewModel.Scenario.GetConsists(progress);
+                IProgress<int> progress = new Progress<int>(value => { ViewModel.LoadingProgress = value; });
+                ViewModel.LoadingInformation = LocoSwap.Language.Resources.reading_scenario_files;
 
-                SafeDispatcherInvoke((Action)delegate
+                List<Task> tasks = new List<Task>();
+                var readConsistsTask = Task.Run(() =>
                 {
-                    if (_isClosing) return;
-                    ViewModel.Consists.Clear();
-                    foreach (Consist consist in ret)
+                    ViewModel.Scenario.ReadScenario(progress);
+                    List<Consist> ret = ViewModel.Scenario.GetConsists(progress);
+
+                    SafeDispatcherInvoke((Action)delegate
                     {
-                        ViewModel.Consists.Add(consist);
-                    }
-                    ApplyPendingSelection();
+                        if (_isClosing) return;
+                        ViewModel.Consists.Clear();
+                        foreach (Consist consist in ret)
+                        {
+                            ViewModel.Consists.Add(consist);
+                        }
+                        ApplyPendingSelection();
+                    });
                 });
-            });
-            var populateDirectoryTask = Task.Run(() =>
+                var populateDirectoryTask = Task.Run(() =>
+                {
+                    DirectoryItem rootNode = new DirectoryItem
+                    {
+                        Name = "Assets",
+                        Path = Path.Combine(Settings.Default.TsPath, "Assets")
+                    };
+                    rootNode.PopulateSubDirectories();
+
+                    SafeDispatcherInvoke((Action)delegate
+                    {
+                        if (_isClosing) return;
+                        foreach (DirectoryItem item in rootNode.SubDirectories)
+                        {
+                            ViewModel.Directories.Add(item);
+                        }
+                    });
+                });
+
+                await Task.WhenAll(readConsistsTask, populateDirectoryTask);
+                if (_isClosing) return;
+                progress.Report(100);
+            }
+            catch (Exception e)
             {
-                DirectoryItem rootNode = new DirectoryItem
-                {
-                    Name = "Assets",
-                    Path = Path.Combine(Settings.Default.TsPath, "Assets")
-                };
-                rootNode.PopulateSubDirectories();
-
-                SafeDispatcherInvoke((Action)delegate
-                {
-                    if (_isClosing) return;
-                    foreach (DirectoryItem item in rootNode.SubDirectories)
-                    {
-                        ViewModel.Directories.Add(item);
-                    }
-                });
-            });
-
-            await Task.WhenAll(readConsistsTask, populateDirectoryTask);
-            progress.Report(100);
+                Log.Error(e, "ReadScenario failed");
+            }
         }
 
         private void ConsistListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -531,40 +539,47 @@ namespace LocoSwap
 
         private async void SaveScenario()
         {
-            ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
-            ViewModel.LoadingProgress = 20;
-            Exception saveError = null;
-            var task = Task.Run(() =>
+            try
             {
-                try
+                ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
+                ViewModel.LoadingProgress = 20;
+                Exception saveError = null;
+                var task = Task.Run(() =>
                 {
-                    ViewModel.Scenario.Save();
-                }
-                catch (Exception ex)
+                    try
+                    {
+                        ViewModel.Scenario.Save();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error(ex, "SaveScenario failed");
+                        saveError = ex;
+                        return false;
+                    }
+                    return true;
+                });
+                var result = await task;
+                if (_isClosing) return;
+                ViewModel.LoadingProgress = 100;
+                if (result)
                 {
-                    Log.Error(ex, "SaveScenario failed");
-                    saveError = ex;
-                    return false;
+                    MessageBox.Show(
+                        LocoSwap.Language.Resources.msg_scenario_saved,
+                        LocoSwap.Language.Resources.msg_message,
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                return true;
-            });
-            var result = await task;
-            ViewModel.LoadingProgress = 100;
-            if (result)
-            {
-                MessageBox.Show(
-                    LocoSwap.Language.Resources.msg_scenario_saved,
-                    LocoSwap.Language.Resources.msg_message,
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                else
+                {
+                    MessageBox.Show(
+                        saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
+                        LocoSwap.Language.Resources.msg_error,
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
-            else
+            catch (Exception e)
             {
-                MessageBox.Show(
-                    saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
-                    LocoSwap.Language.Resources.msg_error,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                Log.Error(e, "SaveScenario failed");
             }
-            return;
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
