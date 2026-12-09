@@ -8,11 +8,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Update="Resources\Resources.resx" Generator="PublicResXFileCodeGenerator" LastGenOutput="Resources.Designer.cs" />
-    <EmbeddedResource Update="Resources\Resources.de.resx" CustomToolNamespace="LocoSwap.Language" />
-    <EmbeddedResource Update="Resources\Resources.fr.resx" />
-    <EmbeddedResource Update="Resources\Resources.it.resx" CustomToolNamespace="LocoSwap.Language" />
-    <EmbeddedResource Update="Resources\Resources.nl.resx" />
-    <EmbeddedResource Update="Resources\Resources.ru.resx" CustomToolNamespace="LocoSwap.Language" />
+    <EmbeddedResource Update="Resources.resx" Generator="PublicResXFileCodeGenerator" CustomToolNamespace="LocoSwap.Language" LastGenOutput="Resources.Designer.cs" />
+    <EmbeddedResource Update="Resources.de.resx" CustomToolNamespace="LocoSwap.Language" />
+    <EmbeddedResource Update="Resources.fr.resx" CustomToolNamespace="LocoSwap.Language" />
+    <EmbeddedResource Update="Resources.it.resx" CustomToolNamespace="LocoSwap.Language" />
+    <EmbeddedResource Update="Resources.nl.resx" CustomToolNamespace="LocoSwap.Language" />
+    <EmbeddedResource Update="Resources.ru.resx" CustomToolNamespace="LocoSwap.Language" />
   </ItemGroup>
 </Project>

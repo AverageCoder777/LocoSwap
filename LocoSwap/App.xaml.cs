@@ -60,6 +60,20 @@ namespace LocoSwap
 
             SetLanguageDictionary();
 
+            // Apply saved theme
+            switch (Settings.Default.Theme)
+            {
+                case "Light":
+                    Current.ThemeMode = System.Windows.ThemeMode.Light;
+                    break;
+                case "Dark":
+                    Current.ThemeMode = System.Windows.ThemeMode.Dark;
+                    break;
+                default:
+                    Current.ThemeMode = System.Windows.ThemeMode.System;
+                    break;
+            }
+
             foreach (string file in Directory.GetFiles(Utilities.GetTempDir()))
             {
                 File.SetAttributes(file, FileAttributes.Normal);

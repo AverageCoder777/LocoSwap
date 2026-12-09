@@ -16,7 +16,14 @@ namespace LocoSwap
             public string Value { get; set; }
         }
 
+        public class ThemeListItem
+        {
+            public string Name { get; set; }
+            public string Value { get; set; }
+        }
+
         public ObservableCollection<LanguageListItem> LanguageList { get; } = new ObservableCollection<LanguageListItem>();
+        public ObservableCollection<ThemeListItem> ThemeList { get; } = new ObservableCollection<ThemeListItem>();
 
         public SettingsWindow()
         {
@@ -57,6 +64,22 @@ namespace LocoSwap
                 Name = "Русский",
                 Value = "ru"
             });
+
+            ThemeList.Add(new ThemeListItem
+            {
+                Name = LocoSwap.Language.Resources.theme_system,
+                Value = "System"
+            });
+            ThemeList.Add(new ThemeListItem
+            {
+                Name = LocoSwap.Language.Resources.theme_light,
+                Value = "Light"
+            });
+            ThemeList.Add(new ThemeListItem
+            {
+                Name = LocoSwap.Language.Resources.theme_dark,
+                Value = "Dark"
+            });
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
@@ -74,6 +97,21 @@ namespace LocoSwap
             Log.Debug("Change language to {0}", Settings.Default.Language);
             var app = (App)Application.Current;
             App.SetLanguageDictionary();
+        }
+
+        private void ThemeComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (ThemeComboBox.SelectedValue is string theme)
+            {
+                Log.Debug("Change theme to {0}", theme);
+                Settings.Default.Theme = theme;
+                Application.Current.ThemeMode = theme switch
+                {
+                    "Light" => System.Windows.ThemeMode.Light,
+                    "Dark" => System.Windows.ThemeMode.Dark,
+                    _ => System.Windows.ThemeMode.System
+                };
+            }
         }
 
         private void Window_Closed(object sender, System.EventArgs e)

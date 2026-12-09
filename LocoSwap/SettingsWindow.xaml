@@ -16,6 +16,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" MinWidth="150"/>
@@ -37,18 +38,28 @@
             SelectedValuePath="Value"
             SelectedValue="{Binding Source={x:Static p:Settings.Default}, Path=Language, Mode=TwoWay}" SelectionChanged="LanguageComboBox_SelectionChanged"/>
 
-        <Label Grid.Row="2" Grid.Column="0" Content="{x:Static lang:Resources.scenario_name_suffix}" VerticalAlignment="Center" Margin="0,8,8,0" MaxWidth="200"/>
-        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Source={x:Static p:Settings.Default}, Path=ScenarioNameSuffix, Mode=TwoWay}" TextWrapping="Wrap" Margin="0,8,0,0" VerticalAlignment="Center" MinWidth="120"/>
+        <Label Grid.Row="2" Grid.Column="0" Content="{x:Static lang:Resources.theme}" VerticalAlignment="Center" Margin="0,8,8,0"/>
+        <ComboBox x:Name="ThemeComboBox"
+            Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+            Margin="0,8,0,0"
+            VerticalAlignment="Center"
+            ItemsSource="{Binding ThemeList}"
+            DisplayMemberPath="Name"
+            SelectedValuePath="Value"
+            SelectedValue="{Binding Source={x:Static p:Settings.Default}, Path=Theme, Mode=TwoWay}" SelectionChanged="ThemeComboBox_SelectionChanged"/>
 
-        <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,12,0,0" VerticalAlignment="Center">
+        <Label Grid.Row="3" Grid.Column="0" Content="{x:Static lang:Resources.scenario_name_suffix}" VerticalAlignment="Center" Margin="0,8,8,0" MaxWidth="200"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Source={x:Static p:Settings.Default}, Path=ScenarioNameSuffix, Mode=TwoWay}" TextWrapping="Wrap" Margin="0,8,0,0" VerticalAlignment="Center" MinWidth="120"/>
+
+        <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,12,0,0" VerticalAlignment="Center">
             <TextBlock Text="{x:Static lang:Resources.check_all_scenario_consists}" VerticalAlignment="Center"/>
             <CheckBox IsChecked="{Binding CheckScenarioConsists, Mode=TwoWay, Source={x:Static p:Settings.Default}}" Margin="8,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-        <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
+        <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
             <TextBlock Text="{x:Static lang:Resources.do_not_auto_archive_workshop_routes}" VerticalAlignment="Center"/>
             <CheckBox IsChecked="{Binding DoNotAutoArchiveWorkshopRoutes, Mode=TwoWay, Source={x:Static p:Settings.Default}}" Margin="8,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <Button x:Name="CloseButton" Grid.Row="5" Grid.Column="2" Content="{x:Static lang:Resources.close}" Margin="0,12,0,0" MinWidth="75" Padding="10,2" Click="CloseButton_Click" HorizontalAlignment="Right"/>
+        <Button x:Name="CloseButton" Grid.Row="6" Grid.Column="2" Content="{x:Static lang:Resources.close}" Margin="0,12,0,0" MinWidth="75" Padding="10,2" Click="CloseButton_Click" HorizontalAlignment="Right"/>
     </Grid>
 </Window>

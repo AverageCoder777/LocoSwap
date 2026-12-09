@@ -423,6 +423,18 @@
   <data name="use_system_language" xml:space="preserve">
     <value>Use system language</value>
   </data>
+  <data name="theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="theme_system" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="theme_light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="theme_dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
   <data name="vehicles_in_selected_consist" xml:space="preserve">
     <value>Vehicles in selected consist</value>
   </data>

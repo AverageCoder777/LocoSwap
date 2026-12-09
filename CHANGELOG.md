@@ -1,6 +1,6 @@
 # CHANGELOG 1.8.1.0 (09-12-2026)
 * Minor bug fixes in code
-* New system UI from .NET11 and dark theme
+* New switchable UI system from .NET11 and dark theme
 
 # CHANGELOG 1.8.0.0 (09-12-2026)
 * Ported project to .NET 11 (net11.0-windows / net11.0)

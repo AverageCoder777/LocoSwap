@@ -3,7 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:Converters="clr-namespace:LocoSwap.Converters" xmlns:Language="clr-namespace:LocoSwap.Language;assembly=LocoSwap.Language" x:Class="LocoSwap.AllVehiclesWindow"
+        xmlns:Converters="clr-namespace:LocoSwap.Converters"
+        xmlns:Language="clr-namespace:LocoSwap.Language;assembly=LocoSwap.Language"
+        x:Class="LocoSwap.AllVehiclesWindow"
         mc:Ignorable="d"
         Title="{x:Static Language:Resources.all_vehicles}" Height="450" Width="600" MinWidth="520" MinHeight="400">
     <Window.Resources>
