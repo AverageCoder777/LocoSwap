@@ -72,16 +72,20 @@
             </ListView.View>
             <ListView.ItemContainerStyle>
                 <Style TargetType="{x:Type ListViewItem}">
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="False"/>
-                        <Condition Binding="{Binding IsArchived}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
-                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
-                </MultiDataTrigger>
-            </Style.Triggers>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="False"/>
+                                <Condition Binding="{Binding IsArchived}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                        </MultiDataTrigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                        </Trigger>
+                    </Style.Triggers>
                 </Style>
             </ListView.ItemContainerStyle>
         </ListView>
@@ -109,6 +113,10 @@
                             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
                             <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
                         </MultiDataTrigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                        </Trigger>
                     </Style.Triggers>
                 </Style>
             </ListView.ItemContainerStyle>
@@ -151,10 +159,14 @@
     <Button Content="{x:Static lang:Resources.open_scenario_directory}" IsEnabled="{Binding ElementName=ScenarioList, Path=SelectedItems.Count}" MinWidth="170" Margin="0,0,8,0" Click="OpenScenarioDirButton_Click" VerticalAlignment="Bottom"/>
     <Button Content="{x:Static lang:Resources.delete_scenarios}" IsEnabled="{Binding SelectedItems.Count, ElementName=ScenarioList}" MinWidth="170" Margin="0,0,8,0" Click="Delete_Scenarios_Click" VerticalAlignment="Bottom"/>
 </StackPanel>
-        <TextBox Name="RouteFilterTextbox" HorizontalAlignment="Left" Margin="55,10,0,0" TextChanged="RouteFilter_TextChanged" VerticalAlignment="Top" Width="120"/>
-        <Label Content="{x:Static lang:Resources.filter}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,6,0,0"/>
-        <TextBox Name="ScenarioFilterTextbox" HorizontalAlignment="Left" Margin="55,240,0,0" TextChanged="ScenarioFilter_TextChanged" VerticalAlignment="Top" Width="120"/>
-        <Label Content="{x:Static lang:Resources.filter}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,236,0,0"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,6,0,0">
+            <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
+            <TextBox Name="RouteFilterTextbox" TextChanged="RouteFilter_TextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,0,0"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,236,0,0">
+            <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
+            <TextBox Name="ScenarioFilterTextbox" TextChanged="ScenarioFilter_TextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,0,0"/>
+        </StackPanel>
         <CheckBox Name="HidePlayedScenariosCheckbox" Content="{x:Static lang:Resources.hide_played_scenarios}" HorizontalAlignment="Left" Margin="257,242,0,0" VerticalAlignment="Top" Checked="HidePlayedScenario_CheckboxChanged" Unchecked="HidePlayedScenario_CheckboxChanged"/>
 <Button HorizontalAlignment="Left" Margin="175,10,0,0" VerticalAlignment="Top" Width="24" Height="24" Padding="2" Click="EmptyRouteFilter_Click">
     <Image Source="/Resources/Delete.png" Width="16" Height="16"/>
