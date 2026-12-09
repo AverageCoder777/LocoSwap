@@ -1,29 +1,26 @@
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 
 namespace LocoSwap;
-    /// <summary>
-    /// Interaction logic for AllVehiclesWindow.xaml
-    /// </summary>
-    public partial class AllVehiclesWindow : Window
+
+public partial class AllVehiclesWindow : Window
+{
+    internal class VehiclesViewModel : ModelBase
     {
-        public class VehiclesViewModel : ModelBase
-        {
-            public ObservableCollection<ScenarioVehicle> Vehicles { get; set; } = new ObservableCollection<ScenarioVehicle>();
-        }
-
-        private VehiclesViewModel ViewModel;
-
-        public AllVehiclesWindow(List<ScenarioVehicle> _vehicles)
-        {
-            InitializeComponent();
-
-            ViewModel = new VehiclesViewModel
-            {
-                Vehicles = new ObservableCollection<ScenarioVehicle>(_vehicles)
-            };
-
-            DataContext = ViewModel;
-        }
+        public ObservableCollection<ScenarioVehicle> Vehicles { get; set; } = [];
     }
+
+    private readonly VehiclesViewModel ViewModel;
+
+    internal AllVehiclesWindow(List<ScenarioVehicle> _vehicles)
+    {
+        InitializeComponent();
+
+        ViewModel = new VehiclesViewModel
+        {
+            Vehicles = [with(_vehicles)]
+        };
+
+        DataContext = ViewModel;
+    }
+}

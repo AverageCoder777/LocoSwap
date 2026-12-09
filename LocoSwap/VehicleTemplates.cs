@@ -1,9 +1,8 @@
-using System;
-
 namespace LocoSwap;
-    class VehicleTemplates
-    {
-        public const string EngineXml = @"
+
+class VehicleTemplates
+{
+    public const string EngineXml = @"
 <cOwnedEntity d:id="""">
 	<Component>
 		<cEngine d:id="""">
@@ -88,7 +87,7 @@ namespace LocoSwap;
 	</EntityID>
 </cOwnedEntity>";
 
-        public static string WagonXml = @"
+    public static string WagonXml = @"
 <cOwnedEntity d:id="""">
 	<Component>
 		<cWagon d:id="""">
@@ -166,7 +165,7 @@ namespace LocoSwap;
 	</EntityID>
 </cOwnedEntity>";
 
-        public static string TenderXml = @"
+    public static string TenderXml = @"
 <cOwnedEntity d:id="""">
 	<Component>
 		<cTender d:id="""">
@@ -239,14 +238,14 @@ namespace LocoSwap;
 	</EntityID>
 </cOwnedEntity>";
 
-        public static string GetXml(VehicleType type)
+    public static string GetXml(VehicleType type)
+    {
+        return type switch
         {
-            return type switch
-            {
-                VehicleType.Engine => EngineXml,
-                VehicleType.Wagon => WagonXml,
-                VehicleType.Tender => TenderXml,
-                _ => throw new Exception("Unknown vehicle type."),
-            };
-        }
+            VehicleType.Engine => EngineXml,
+            VehicleType.Wagon => WagonXml,
+            VehicleType.Tender => TenderXml,
+            _ => throw new Exception("Unknown vehicle type."),
+        };
     }
+}

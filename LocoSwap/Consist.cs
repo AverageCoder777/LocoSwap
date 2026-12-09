@@ -1,85 +1,84 @@
-using System.Collections.Generic;
-
 namespace LocoSwap;
-    public enum ConsistVehicleExistance
+
+public enum ConsistVehicleExistance
+{
+    Found,
+    Missing,
+    MissingWithRules,
+    MissingWithRulesPartiallyReplaced,
+    PartiallyReplaced,
+    FullyReplaced
+}
+public class Consist : ModelBase
+{
+    private int _idx;
+    private string _name;
+    private ConsistVehicleExistance _isComplete;
+    private List<ScenarioVehicle> _vehicles;
+    private bool _isPlayerConsist;
+    public int Idx
     {
-        Found,
-        Missing,
-        MissingWithRules,
-        MissingWithRulesPartiallyReplaced,
-        PartiallyReplaced,
-        FullyReplaced
+        get => _idx;
+        set => SetProperty(ref _idx, value);
     }
-    public class Consist : ModelBase
+    public string Name
     {
-        private int _idx;
-        private string _name;
-        private ConsistVehicleExistance _isComplete;
-        private List<ScenarioVehicle> _vehicles;
-        private bool _isPlayerConsist;
-        public int Idx
-        {
-            get => _idx;
-            set => SetProperty(ref _idx, value);
-        }
-        public string Name
-        {
-            get => _name;
-            set => SetProperty(ref _name, value);
-        }
-        public ConsistVehicleExistance IsComplete
-        {
-            get => _isComplete;
-            set => SetProperty(ref _isComplete, value);
-        }
-        public List<ScenarioVehicle> Vehicles
-        {
-            get => _vehicles;
-            set => SetProperty(ref _vehicles, value);
-        }
-        public bool IsPlayerConsist
-        {
-            get => _isPlayerConsist;
-            set => SetProperty(ref _isPlayerConsist, value);
-        }
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
+    public ConsistVehicleExistance IsComplete
+    {
+        get => _isComplete;
+        set => SetProperty(ref _isComplete, value);
+    }
+    internal List<ScenarioVehicle> Vehicles
+    {
+        get => _vehicles;
+        set => SetProperty(ref _vehicles, value);
+    }
+    public bool IsPlayerConsist
+    {
+        get => _isPlayerConsist;
+        set => SetProperty(ref _isPlayerConsist, value);
+    }
 
-        public Consist()
-        {
-            Idx = -1;
-            Name = "";
-            IsComplete = ConsistVehicleExistance.Found;
-            Vehicles = new List<ScenarioVehicle>();
-            IsPlayerConsist = false;
-        }
+    public Consist()
+    {
+        Idx = -1;
+        Name = "";
+        IsComplete = ConsistVehicleExistance.Found;
+        Vehicles = [];
+        IsPlayerConsist = false;
+    }
 
-        public Consist(int idx, string name)
-        {
-            Idx = idx;
-            Name = name;
-            IsComplete = ConsistVehicleExistance.Found;
-            Vehicles = new List<ScenarioVehicle>();
-            IsPlayerConsist = false;
-        }
+    public Consist(int idx, string name)
+    {
+        Idx = idx;
+        Name = name;
+        IsComplete = ConsistVehicleExistance.Found;
+        Vehicles = [];
+        IsPlayerConsist = false;
+    }
 
-        public void DetermineCompletenessAfterReplace()
+    public void DetermineCompletenessAfterReplace()
+    {
+        int countNotReplacedVehicles = 0;
+        foreach (var vehicle in Vehicles)
         {
-            int countNotReplacedVehicles = 0;
-            foreach (var vehicle in Vehicles)
+            if (vehicle.Exists == VehicleExistance.Missing)
             {
-                if (vehicle.Exists == VehicleExistance.Missing)
-                {
-                    IsComplete = ConsistVehicleExistance.PartiallyReplaced;
-                    return;
-                }
-                if (vehicle.Exists == VehicleExistance.MissingWithRule)
-                {
-                    countNotReplacedVehicles++;
-                    IsComplete = ConsistVehicleExistance.MissingWithRulesPartiallyReplaced;
-                }
+                IsComplete = ConsistVehicleExistance.PartiallyReplaced;
+                return;
             }
-            if (countNotReplacedVehicles == 0)
+            if (vehicle.Exists == VehicleExistance.MissingWithRule)
             {
-                IsComplete = ConsistVehicleExistance.FullyReplaced;
+                countNotReplacedVehicles++;
+                IsComplete = ConsistVehicleExistance.MissingWithRulesPartiallyReplaced;
             }
         }
+        if (countNotReplacedVehicles == 0)
+        {
+            IsComplete = ConsistVehicleExistance.FullyReplaced;
+        }
     }
+}

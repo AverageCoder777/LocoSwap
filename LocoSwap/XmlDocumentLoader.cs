@@ -6,27 +6,27 @@ using System.Xml.Linq;
 using Serilog;
 
 namespace LocoSwap;
-    // A XDocument.Load wrapper that tolerates invalid XML characters
-    class XmlDocumentLoader
+// A XDocument.Load wrapper that tolerates invalid XML characters
+class XmlDocumentLoader
+{
+    public static XDocument Load(string path)
     {
-        public static XDocument Load(string path)
+        try
         {
-            try
-            {
-                XDocument document = XDocument.Load(path);
-                return document;
-            }
-            catch (XmlException)
-            {
-                Log.Debug("Malformed XML document detected at {0}", path);
-            }
-
-            string xmlContent = File.ReadAllText(path, Encoding.UTF8);
-            xmlContent = Regex.Replace(
-                xmlContent,
-                @"[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u10000-\u10FFFF]",
-                string.Empty);
-
-            return XDocument.Parse(xmlContent);
+            XDocument document = XDocument.Load(path);
+            return document;
         }
+        catch (XmlException)
+        {
+            Log.Debug("Malformed XML document detected at {0}", path);
+        }
+
+        string xmlContent = File.ReadAllText(path, Encoding.UTF8);
+        xmlContent = Regex.Replace(
+            xmlContent,
+            @"[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u10000-\u10FFFF]",
+            string.Empty);
+
+        return XDocument.Parse(xmlContent);
     }
+}

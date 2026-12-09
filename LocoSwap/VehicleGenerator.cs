@@ -1,119 +1,107 @@
-using System;
 using System.IO;
-using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 
 namespace LocoSwap;
-    class VehicleGenerator
+
+class VehicleGenerator
+{
+    private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
+    public static (XElement Element, ScenarioVehicle Vehicle) GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
     {
-        private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
-        public static (XElement Element, ScenarioVehicle Vehicle) GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
+        var retVehicle = new ScenarioVehicle();
+        retVehicle.CopyFrom(vehicle);
+
+        XDocument doc;
+
+        XmlNamespaceManager mgr = new(new NameTable());
+        mgr.AddNamespace("d", "http://www.kuju.com/TnT/2003/Delta");
+        XmlParserContext ctx = new(null, mgr, null, XmlSpace.Default);
+        using (XmlReader reader = XmlReader.Create(new StringReader(VehicleTemplates.GetXml(vehicle.Type)), null, ctx))
         {
-            var retVehicle = new ScenarioVehicle();
-            retVehicle.CopyFrom(vehicle);
+            XmlDocument xmlDoc = new();
+            xmlDoc.Load(reader);
+            doc = XDocument.Parse(xmlDoc.OuterXml);
+        }
 
-            XDocument doc;
+        var cOwnedEntity = doc.Root;
+        XElement typeSpecificElement = vehicle.Type switch
+        {
+            VehicleType.Engine => cOwnedEntity.Element("Component").Element("cEngine"),
+            VehicleType.Wagon => cOwnedEntity.Element("Component").Element("cWagon"),
+            VehicleType.Tender => cOwnedEntity.Element("Component").Element("cTender"),
+            _ => throw new Exception("Unknown vehicle type!"),
+        };
+        typeSpecificElement.Element("UniqueNumber").SetValue(retVehicle.Number);
 
-            XmlNamespaceManager mgr = new(new NameTable());
-            mgr.AddNamespace("d", "http://www.kuju.com/TnT/2003/Delta");
-            XmlParserContext ctx = new(null, mgr, null, XmlSpace.Default);
-            using (XmlReader reader = XmlReader.Create(new StringReader(VehicleTemplates.GetXml(vehicle.Type)), null, ctx))
-            {
-                XmlDocument xmlDoc = new();
-                xmlDoc.Load(reader);
-                doc = XDocument.Parse(xmlDoc.OuterXml);
-            }
+        var followers = typeSpecificElement.Element("Followers");
+        var prevFollowers = prevElem.Element("Component").Descendants("Followers").First().Elements("Network-cTrackFollower");
+        foreach (var cTrackFollower in prevFollowers)
+        {
+            var newFollower = new XElement(cTrackFollower);
+            followers.Add(newFollower);
+        }
 
-            var cOwnedEntity = doc.Root;
+        XElement cEntityContainer = cOwnedEntity
+            .Element("Component").Element("cEntityContainer").Element("StaticChildrenMatrix");
+        for (var i = 0; i < vehicle.EntityCount; i++)
+        {
+            var newNode = Utilities.GenerateEntityContainerItem();
+            cEntityContainer.Add(newNode);
+        }
 
-            XElement typeSpecificElement;
+        XElement cCargoComponent = cOwnedEntity
+            .Element("Component").Element("cCargoComponent").Element("InitialLevel");
+        for (var i = 0; i < vehicle.CargoCount; i++)
+        {
+            var newNode = Utilities.GenerateCargoComponentItem(
+                vehicle.CargoComponents[i].Capacity,
+                vehicle.CargoComponents[i].AltEncoding);
+            cCargoComponent.Add(newNode);
+        }
 
-            switch (vehicle.Type)
-            {
-                case VehicleType.Engine:
-                    typeSpecificElement = cOwnedEntity.Element("Component").Element("cEngine");
-                    break;
-                case VehicleType.Wagon:
-                    typeSpecificElement = cOwnedEntity.Element("Component").Element("cWagon");
-                    break;
-                case VehicleType.Tender:
-                    typeSpecificElement = cOwnedEntity.Element("Component").Element("cTender");
-                    break;
-                default:
-                    throw new Exception("Unknown vehicle type!");
-            }
+        var cPosOri = new XElement(prevElem.Element("Component").Element("cPosOri"));
+        cOwnedEntity.Element("Component").Add(cPosOri);
 
-            typeSpecificElement.Element("UniqueNumber").SetValue(retVehicle.Number);
+        cOwnedEntity.Element("Name").SetValue(vehicle.Name);
 
-            var followers = typeSpecificElement.Element("Followers");
-            var prevFollowers = prevElem.Element("Component").Descendants("Followers").First().Elements("Network-cTrackFollower");
-            foreach (var cTrackFollower in prevFollowers)
-            {
-                var newFollower = new XElement(cTrackFollower);
-                followers.Add(newFollower);
-            }
+        var idElements = cOwnedEntity
+            .DescendantsAndSelf()
+            .Where(elem => elem.Attribute(Namespace + "id") is not null);
 
-            XElement cEntityContainer = cOwnedEntity
-                .Element("Component").Element("cEntityContainer").Element("StaticChildrenMatrix");
-            for (var i = 0; i < vehicle.EntityCount; i++)
-            {
-                var newNode = Utilities.GenerateEntityContainerItem();
-                cEntityContainer.Add(newNode);
-            }
+        Random idRandom = new();
+        foreach (var elem in idElements)
+        {
+            var id = idRandom.Next(100000000, 999999999);
+            elem.SetAttributeValue(Namespace + "id", id);
+        }
 
-            XElement cCargoComponent = cOwnedEntity
-                .Element("Component").Element("cCargoComponent").Element("InitialLevel");
-            for (var i = 0; i < vehicle.CargoCount; i++)
-            {
-                var newNode = Utilities.GenerateCargoComponentItem(
-                    vehicle.CargoComponents[i].Capacity,
-                    vehicle.CargoComponents[i].AltEncoding);
-                cCargoComponent.Add(newNode);
-            }
+        var entityId = cOwnedEntity.Element("EntityID");
+        entityId.Add(Utilities.GenerateCGUID());
 
-            var cPosOri = new XElement(prevElem.Element("Component").Element("cPosOri"));
-            cOwnedEntity.Element("Component").Add(cPosOri);
+        XElement cAbsoluteBlueprintID = cOwnedEntity
+            .Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
+        cAbsoluteBlueprintID
+            .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider")
+            .SetValue(vehicle.Provider);
+        cAbsoluteBlueprintID
+            .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product")
+            .SetValue(vehicle.Product);
+        cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.BlueprintId);
 
-            cOwnedEntity.Element("Name").SetValue(vehicle.Name);
-
-            var idElements = cOwnedEntity
-                .DescendantsAndSelf()
-                .Where(elem => elem.Attribute(Namespace + "id") is not null);
-
-            Random idRandom = new();
-            foreach (var elem in idElements)
-            {
-                var id = idRandom.Next(100000000, 999999999);
-                elem.SetAttributeValue(Namespace + "id", id);
-            }
-
-            var entityId = cOwnedEntity.Element("EntityID");
-            entityId.Add(Utilities.GenerateCGUID());
-
-            XElement cAbsoluteBlueprintID = cOwnedEntity
-                .Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
+        if (vehicle.IsReskin)
+        {
+            cAbsoluteBlueprintID = cOwnedEntity
+                .Element("ReskinBlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
             cAbsoluteBlueprintID
                 .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider")
-                .SetValue(vehicle.Provider);
+                .SetValue(vehicle.ReskinProvider);
             cAbsoluteBlueprintID
                 .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product")
-                .SetValue(vehicle.Product);
-            cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.BlueprintId);
-
-            if (vehicle.IsReskin)
-            {
-                cAbsoluteBlueprintID = cOwnedEntity
-                    .Element("ReskinBlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
-                cAbsoluteBlueprintID
-                    .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider")
-                    .SetValue(vehicle.ReskinProvider);
-                cAbsoluteBlueprintID
-                    .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product")
-                    .SetValue(vehicle.ReskinProduct);
-                cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.ReskinBlueprintId);
-            }
-
-            return (cOwnedEntity, retVehicle);
+                .SetValue(vehicle.ReskinProduct);
+            cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.ReskinBlueprintId);
         }
+
+        return (cOwnedEntity, retVehicle);
     }
+}

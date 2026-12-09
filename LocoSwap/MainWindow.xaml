@@ -181,7 +181,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,6,0,0">
             <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
-            <TextBox Name="RouteFilterTextbox" TextChanged="RouteFilter_TextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
+            <TextBox Name="RouteFilterTextbox" TextChanged="RouteFilterTextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
             <Button VerticalAlignment="Center"
                     Width="22"
                     Height="22"
@@ -233,7 +233,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,236,0,0">
             <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
-            <TextBox Name="ScenarioFilterTextbox" TextChanged="ScenarioFilter_TextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
+            <TextBox Name="ScenarioFilterTextbox" TextChanged="ScenarioFilterTextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
             <Button VerticalAlignment="Center"
                     Width="22"
                     Height="22"
@@ -282,7 +282,7 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <CheckBox Name="HidePlayedScenariosCheckbox" Content="{x:Static lang:Resources.hide_played_scenarios}" Margin="20,0,0,0" VerticalAlignment="Center" Checked="HidePlayedScenario_CheckboxChanged" Unchecked="HidePlayedScenario_CheckboxChanged"/>
+            <CheckBox Name="HidePlayedScenariosCheckbox" Content="{x:Static lang:Resources.hide_played_scenarios}" Margin="20,0,0,0" VerticalAlignment="Center" Checked="HidePlayedScenarioCheckboxChanged" Unchecked="HidePlayedScenarioCheckboxChanged"/>
         </StackPanel>
         <Button Content="{x:Static lang:Resources.archive_toggle}" IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}" HorizontalAlignment="Left" Margin="406,6,0,0" MinHeight="21" MinWidth="260" Click="ToggleArchiveRoutes_Click" VerticalAlignment="Top"/>
         <Button IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}" HorizontalAlignment="Left" Margin="671,6,0,0" MinHeight="21" MinWidth="328" Click="ArchiveAllButSelectedRoutes_Click" VerticalAlignment="Top">
@@ -300,7 +300,7 @@
                 Padding="0"
                 Cursor="Hand"
                 ToolTip="{x:Static lang:Resources.open_manual}"
-                Click="OpenManual_Click">
+                Click="OpenManualClick">
             <Button.Style>
                 <Style TargetType="Button">
                     <Setter Property="Background" Value="Transparent"/>

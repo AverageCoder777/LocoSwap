@@ -12,3 +12,14 @@ insert_final_newline = true
 dotnet_sort_system_directives_first = true
 csharp_new_line_before_open_brace = all
 csharp_indent_case_contents = true
+
+# IDE0160: Convert to block scoped namespace
+csharp_style_namespace_declarations = file_scoped
+# CA5394: Do not use insecure randomness
+dotnet_diagnostic.CA5394.severity = none
+# CA1031: Do not catch general exception types
+dotnet_diagnostic.CA1031.severity = none
+# CA2007: Consider calling ConfigureAwait on the awaited task
+dotnet_diagnostic.CA2007.severity = none
+# CA1515: Because an application's API isn't typically referenced from outside the assembly, types can be made internal
+dotnet_diagnostic.CA1515.severity = none

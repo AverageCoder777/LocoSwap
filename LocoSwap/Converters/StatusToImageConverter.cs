@@ -1,110 +1,87 @@
-using System;
 using System.Globalization;
 using System.Windows.Data;
 
 namespace LocoSwap.Converters;
-    [ValueConversion(typeof(VehicleExistance), typeof(string))]
-    public class VehicleStatusToImageConverter : IValueConverter
+
+[ValueConversion(typeof(VehicleExistance), typeof(string))]
+internal class VehicleStatusToImageConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        if (value is null)
         {
-            if (value is null) return string.Empty;
-            var status = (VehicleExistance)value;
-            string image;
-            switch (status)
-            {
-                case VehicleExistance.Found:
-                    image = "BulletGreen.png";
-                    break;
-                case VehicleExistance.Replaced:
-                    image = "Replaced.png";
-                    break;
-                case VehicleExistance.MissingWithRule:
-                    image = "BulletYellow.png";
-                    break;
-                case VehicleExistance.Missing:
-                default:
-                    image = "BulletRed.png";
-                    break;
-            }
-            string uri = String.Format("/LocoSwap;component/Resources/{0}", image);
-            return uri;
+            return string.Empty;
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        VehicleExistance status = (VehicleExistance)value;
+        string image = status switch
         {
-            throw new NotSupportedException();
-        }
+            VehicleExistance.Found => "BulletGreen.png",
+            VehicleExistance.Replaced => "Replaced.png",
+            VehicleExistance.MissingWithRule => "BulletYellow.png",
+            VehicleExistance.Missing => throw new NotImplementedException(),
+            _ => "BulletRed.png",
+        };
+        string uri = $"/LocoSwap;component/Resources/{image}";
+        return uri;
     }
 
-
-    [ValueConversion(typeof(ConsistVehicleExistance), typeof(string))]
-    public class ConsistStatusToImageConverter : IValueConverter
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        throw new NotSupportedException();
+    }
+}
+
+
+[ValueConversion(typeof(ConsistVehicleExistance), typeof(string))]
+internal class ConsistStatusToImageConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is null)
         {
-            if (value is null) return string.Empty;
-            var status = (ConsistVehicleExistance)value;
-            string image;
-            switch (status)
-            {
-                case ConsistVehicleExistance.Found:
-                    image = "BulletGreen.png";
-                    break;
-                case ConsistVehicleExistance.FullyReplaced:
-                    image = "ReplacedGreen.png";
-                    break;
-                case ConsistVehicleExistance.PartiallyReplaced:
-                    image = "ReplacedRed.png";
-                    break;
-                case ConsistVehicleExistance.MissingWithRulesPartiallyReplaced:
-                    image = "ReplacedYellow.png";
-                    break;
-                case ConsistVehicleExistance.MissingWithRules:
-                    image = "BulletYellow.png";
-                    break;
-                case ConsistVehicleExistance.Missing:
-                default:
-                    image = "BulletRed.png";
-                    break;
-            }
-            string uri = String.Format("/LocoSwap;component/Resources/{0}", image);
-            return uri;
+            return string.Empty;
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        var status = (ConsistVehicleExistance)value;
+        string image = status switch
         {
-            throw new NotSupportedException();
-        }
+            ConsistVehicleExistance.Found => "BulletGreen.png",
+            ConsistVehicleExistance.FullyReplaced => "ReplacedGreen.png",
+            ConsistVehicleExistance.PartiallyReplaced => "ReplacedRed.png",
+            ConsistVehicleExistance.MissingWithRulesPartiallyReplaced => "ReplacedYellow.png",
+            ConsistVehicleExistance.MissingWithRules => "BulletYellow.png",
+            _ => "BulletRed.png",
+        };
+        string uri = $"/LocoSwap;component/Resources/{image}";
+        return uri;
     }
 
-    [ValueConversion(typeof(ScenarioVehicleExistance), typeof(string))]
-    public class ScenarioStatusToImageConverter : IValueConverter
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is null) return string.Empty;
-            var status = (ScenarioVehicleExistance)value;
-            string image;
-            switch (status)
-            {
-                case ScenarioVehicleExistance.AllFound:
-                    image = "BulletGreen.png";
-                    break;
-                case ScenarioVehicleExistance.MissingWithRules:
-                    image = "BulletYellow.png";
-                    break;
-                case ScenarioVehicleExistance.Missing:
-                default:
-                    image = "BulletRed.png";
-                    break;
-            }
-            string uri = String.Format("/LocoSwap;component/Resources/{0}", image);
-            return uri;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotSupportedException();
-        }
+        throw new NotSupportedException();
     }
+}
+
+[ValueConversion(typeof(ScenarioVehicleExistance), typeof(string))]
+internal class ScenarioStatusToImageConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is null) return string.Empty;
+        var status = (ScenarioVehicleExistance)value;
+        string image = status switch
+        {
+            ScenarioVehicleExistance.AllFound => "BulletGreen.png",
+            ScenarioVehicleExistance.MissingWithRules => "BulletYellow.png",
+            _ => "BulletRed.png",
+        };
+        string uri = $"/LocoSwap;component/Resources/{image}";
+        return uri;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotSupportedException();
+    }
+}
