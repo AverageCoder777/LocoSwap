@@ -234,8 +234,53 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,236,0,0">
             <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
             <TextBox Name="ScenarioFilterTextbox" TextChanged="ScenarioFilter_TextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
-            <Button VerticalAlignment="Center" Width="22" Height="22" Padding="2" Click="EmptyScenarioFilter_Click">
-                <Image Source="/Resources/Delete.png" Width="14" Height="14"/>
+            <Button VerticalAlignment="Center"
+                    Width="22"
+                    Height="22"
+                    Padding="0"
+                    Cursor="Hand"
+                    Click="EmptyScenarioFilter_Click">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderBrush" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="3">
+                                        <Path x:Name="IconPath"
+                                              Width="10"
+                                              Height="10"
+                                              Stretch="Uniform"
+                                              Stroke="#9AA5B1"
+                                              StrokeThickness="1.7"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
             </Button>
             <CheckBox Name="HidePlayedScenariosCheckbox" Content="{x:Static lang:Resources.hide_played_scenarios}" Margin="20,0,0,0" VerticalAlignment="Center" Checked="HidePlayedScenario_CheckboxChanged" Unchecked="HidePlayedScenario_CheckboxChanged"/>
         </StackPanel>
@@ -247,8 +292,63 @@
             </StackPanel>
         </Button>
         <Button x:Name="SettingsButton" Content="{x:Static lang:Resources.settings}" MinWidth="150" Margin="0,0,10,14" VerticalAlignment="Bottom" HorizontalAlignment="Right" Click="SettingsButton_Click"/>
-        <Button HorizontalAlignment="Right" Margin="0,10,10,0" VerticalAlignment="Top" Width="24" Height="24" Padding="2" ToolTip="{x:Static lang:Resources.open_manual}" Click="OpenManual_Click">
-            <Image Source="/Resources/Help.png" Width="16" Height="16"/>
+        <Button HorizontalAlignment="Right"
+                Margin="0,10,10,0"
+                VerticalAlignment="Top"
+                Width="24"
+                Height="24"
+                Padding="0"
+                Cursor="Hand"
+                ToolTip="{x:Static lang:Resources.open_manual}"
+                Click="OpenManual_Click">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="#3B4654"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="12">
+                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Path x:Name="QuestionCurve"
+                                              Stroke="#9AA5B1"
+                                              StrokeThickness="1.7"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Fill="Transparent"
+                                              Data="M 4.5,5.2 C 4.5,3.4 5.9,2.3 7.6,2.3 C 9.3,2.3 10.6,3.4 10.6,4.9 C 10.6,6.1 9.8,6.8 8.7,7.4 C 7.9,7.8 7.5,8.3 7.5,9.3"/>
+                                        <Ellipse x:Name="QuestionDot"
+                                                 Width="2.2"
+                                                 Height="2.2"
+                                                 Fill="#9AA5B1"
+                                                 HorizontalAlignment="Left"
+                                                 VerticalAlignment="Top"
+                                                 Margin="6.4,11.4,0,0"/>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#1F3A56"/>
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="#4C8EDA"/>
+                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#1F538D"/>
+                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Button.Style>
         </Button>
     </Grid>
 </Window>

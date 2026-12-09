@@ -134,8 +134,55 @@
         <Button x:Name="ReplaceButton" Content="{x:Static lang:Resources.replace}" HorizontalAlignment="Left" Margin="627,467,0,0" VerticalAlignment="Top" Width="300" Height="26" Click="ReplaceButton_Click"/>
         <Button x:Name="PresetButton" Content="{x:Static lang:Resources.replacement_rules}" Margin="0,13,109,0" VerticalAlignment="Top" Click="PresetButton_Click" HorizontalAlignment="Right" Width="155"/>
         <Button IsEnabled="{Binding SaveButtonEnabled}" x:Name="AllVehiclesListButton" Content="{x:Static lang:Resources.all_vehicles}" Margin="0,38,45,0" VerticalAlignment="Top" Click="AllVehiclesListButton_Click" HorizontalAlignment="Right" Width="219"/>
-        <Button HorizontalAlignment="Right" Margin="0,38,20,0" VerticalAlignment="Top" Height="20" ToolTip="{x:Static lang:Resources.open_manual}" Click="OpenManual_Click">
-            <Image Source="/Resources/Help.png"/>
+        <Button HorizontalAlignment="Right" Margin="0,38,20,0" VerticalAlignment="Top" Width="20" Height="20" Padding="0" Cursor="Hand" ToolTip="{x:Static lang:Resources.open_manual}" Click="OpenManual_Click">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="#3B4654"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="12">
+                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Path x:Name="QuestionCurve"
+                                              Stroke="#9AA5B1"
+                                              StrokeThickness="1.7"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Fill="Transparent"
+                                              Data="M 4.5,5.2 C 4.5,3.4 5.9,2.3 7.6,2.3 C 9.3,2.3 10.6,3.4 10.6,4.9 C 10.6,6.1 9.8,6.8 8.7,7.4 C 7.9,7.8 7.5,8.3 7.5,9.3"/>
+                                        <Ellipse x:Name="QuestionDot"
+                                                 Width="2.2"
+                                                 Height="2.2"
+                                                 Fill="#9AA5B1"
+                                                 HorizontalAlignment="Left"
+                                                 VerticalAlignment="Top"
+                                                 Margin="6.4,11.4,0,0"/>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#1F3A56"/>
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="#4C8EDA"/>
+                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#1F538D"/>
+                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Button.Style>
         </Button>
         <Button x:Name="InsertBeforeButton" Content="{x:Static lang:Resources.insert_before}" HorizontalAlignment="Left" Margin="627,405,0,0" VerticalAlignment="Top" Width="148" Height="26" Click="InsertBeforeButton_Click"/>
         <Button x:Name="InsertAfterButton" Content="{x:Static lang:Resources.insert_after}" HorizontalAlignment="Left" Margin="780,405,0,0" VerticalAlignment="Top" Width="147" Height="26" Click="InsertAfterButton_Click"/>
@@ -176,8 +223,48 @@
         </Button>
         <TextBox Name="AvailableVehicleFilterTextbox" HorizontalAlignment="Left" Margin="1001,473,0,0" TextChanged="AvailableVehiclesFilter_TextChanged" VerticalAlignment="Top" Width="120" />
         <Label Content="{x:Static lang:Resources.filter}" HorizontalAlignment="Left" Margin="955,469,0,0" VerticalAlignment="Top"/>
-        <Button HorizontalAlignment="Left" Margin="1121,473,0,0" VerticalAlignment="Top" Height="18" Click="EmptyAvailableVehicleFilter_Click">
-            <Image Source="/Resources/Delete.png"/>
+        <Button HorizontalAlignment="Left" Margin="1121,473,0,0" VerticalAlignment="Top" Width="18" Height="18" Padding="0" Cursor="Hand" Click="EmptyAvailableVehicleFilter_Click">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="3">
+                                    <Path x:Name="IconPath"
+                                          Width="10"
+                                          Height="10"
+                                          Stretch="Uniform"
+                                          Stroke="#9AA5B1"
+                                          StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
+                                        <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
+                                        <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Button.Style>
         </Button>
     </Grid>
 </Window>

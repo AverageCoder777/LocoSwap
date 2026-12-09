@@ -35,8 +35,48 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
             <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
             <TextBox Name="PresetsFilterTextbox" TextChanged="PresetsFilter_TextChanged" Margin="8,0,0,0" MinWidth="160" VerticalAlignment="Center"/>
-            <Button Margin="8,0,0,0" MinWidth="24" MinHeight="24" Padding="2" Click="EmptyPresetFilter_Click" VerticalAlignment="Center">
-                <Image Source="/Resources/Delete.png"/>
+            <Button Margin="8,0,0,0" MinWidth="24" MinHeight="24" Padding="0" Click="EmptyPresetFilter_Click" VerticalAlignment="Center" Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderBrush" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="3">
+                                        <Path x:Name="IconPath"
+                                              Width="10"
+                                              Height="10"
+                                              Stretch="Uniform"
+                                              Stroke="#9AA5B1"
+                                              StrokeThickness="1.7"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
             </Button>
         </StackPanel>
 
