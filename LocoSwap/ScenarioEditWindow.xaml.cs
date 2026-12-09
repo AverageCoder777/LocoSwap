@@ -353,6 +353,7 @@ namespace LocoSwap
             List<string> apFiles;
             try { files = Utilities.EnumerateFilesRecursive(path, "*.bin").ToList(); }
             catch (Exception ex) { Log.Error(ex, "Failed to enumerate .bin files under {0}", path); files = new List<string>(); }
+            files = files.Where(f => f.IndexOf("RailVehicles", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             try { apFiles = Utilities.EnumerateFilesRecursive(path, "*.ap").ToList(); }
             catch (Exception ex) { Log.Error(ex, "Failed to enumerate .ap files under {0}", path); apFiles = new List<string>(); }
 
@@ -389,7 +390,8 @@ namespace LocoSwap
                                     Log.Debug(e, "Failed to load vehicle from {0}", binPath);
                                 }
 
-                                progress.Report((int)Math.Ceiling((float)(index + 1) / Math.Max(1, files.Count) * 100));
+                                if (index % 16 == 0 || index == files.Count - 1)
+                                    progress.Report((int)Math.Ceiling((float)(index + 1) / Math.Max(1, files.Count) * 100));
                             }
                             finally
                             {
@@ -441,6 +443,7 @@ namespace LocoSwap
                             Log.Debug("Trying ap file {0}", item.value);
                             List<ZipArchiveEntry> binEntries;
                             string basePath;
+                            var entryData = new List<Tuple<string, byte[]>>();
                             try
                             {
                                 using (var zipFile = ZipFile.OpenRead(item.value))
@@ -452,6 +455,19 @@ namespace LocoSwap
                                     {
                                         binEntries = zipFile.Entries.Where(entry =>
                                             entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
+                                    }
+
+                                    basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                                    foreach (var binEntry in binEntries)
+                                    {
+                                        using (var entryStream = binEntry.Open())
+                                        using (var ms = new MemoryStream())
+                                        {
+                                            entryStream.CopyTo(ms);
+                                            entryData.Add(Tuple.Create(
+                                                Path.Combine(basePath, binEntry.FullName.Replace('/', '\\')),
+                                                ms.ToArray()));
+                                        }
                                     }
                                 }
                             }
@@ -466,31 +482,34 @@ namespace LocoSwap
                                 continue;
                             }
 
-                            basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "");
-                            var binCount = Math.Max(1, binEntries.Count);
-                            Log.Debug("There are {0} bin entries", binEntries.Count);
+                            var binCount = Math.Max(1, entryData.Count);
+                            Log.Debug("There are {0} bin entries", entryData.Count);
 
-                            var entryTasks = binEntries.Select(async (binEntry, i) =>
+                            var entryTasks = entryData.Select(async (entry, i) =>
                             {
                                 await semaphore.WaitAsync(token);
                                 try
                                 {
                                     if (token.IsCancellationRequested) return;
-                                    var binPath = Path.Combine(basePath, binEntry.FullName.Replace('/', '\\'));
+                                    var binPath = entry.Item1;
                                     try
                                     {
                                         Log.Debug("Try {0}", binPath);
-                                        var vehicle = await AvailableVehicle.CreateAsync(binPath, true, token);
+                                        var vehicle = await AvailableVehicle.CreateAsync(binPath, true, token, entry.Item2);
                                         foundVehicles.Enqueue(vehicle);
+                                        VehicleAvailibility.MarkAvailable(vehicle, true, item.value, binEntries[i].FullName);
                                     }
                                     catch (Exception ex)
                                     {
                                         Log.Debug(ex, "Failed to load vehicle from {0}", binPath);
                                     }
 
-                                    var baseProgress = (int)Math.Ceiling((float)item.i / Math.Max(1, apFiles.Count) * 100);
-                                    var ownProgress = (int)Math.Ceiling((float)i / binCount * 100 / Math.Max(1, apFiles.Count));
-                                    progress.Report(Math.Min(100, baseProgress + ownProgress));
+                                    if (i % 8 == 0 || i == entryData.Count - 1)
+                                    {
+                                        var baseProgress = (int)Math.Ceiling((float)item.i / Math.Max(1, apFiles.Count) * 100);
+                                        var ownProgress = (int)Math.Ceiling((float)i / binCount * 100 / Math.Max(1, apFiles.Count));
+                                        progress.Report(Math.Min(100, baseProgress + ownProgress));
+                                    }
                                 }
                                 finally
                                 {

@@ -149,7 +149,8 @@ pub fn extract_from_node(root: &SerzNode, language: &str) -> Result<VehicleMetad
         SerzNode::Element { name, .. } => name.clone(),
         _ => return Err("invalid blueprint".to_string()),
     };
-    let kind = blueprint_kind_name(&norm(&bp_name)).to_string();
+    let bp_name_norm = norm(&bp_name);
+    let kind = blueprint_kind_name(&bp_name_norm).to_string();
     if kind == "Unknown" {
         return Err("not a vehicle".to_string());
     }
@@ -206,18 +207,13 @@ pub fn extract_from_node(root: &SerzNode, language: &str) -> Result<VehicleMetad
 
     let mut is_reskin = false;
     let mut reskin = None;
-    if norm(&bp_name) == "cReskinBlueprint" {
+    if bp_name_norm == "cReskinBlueprint" {
         is_reskin = true;
-        let provider = find_element(root, "ReskinAssetBpId")
-            .and_then(|e| find_descendant_property(&e, "Provider"))
-            .unwrap_or_default();
-        let product = find_element(root, "ReskinAssetBpId")
-            .and_then(|e| find_descendant_property(&e, "Product"))
-            .unwrap_or_default();
-        let blueprint_id = find_element(root, "ReskinAssetBpId")
-            .and_then(|e| find_descendant_property(&e, "BlueprintID"))
-            .unwrap_or_default();
-        reskin = Some(ReskinMetadata { provider, product, blueprint_id });
+    let reskin_elem = find_element(root, "ReskinAssetBpId");
+    let provider = reskin_elem.as_ref().and_then(|e| find_descendant_property(e, "Provider")).unwrap_or_default();
+    let product = reskin_elem.as_ref().and_then(|e| find_descendant_property(e, "Product")).unwrap_or_default();
+    let blueprint_id = reskin_elem.as_ref().and_then(|e| find_descendant_property(e, "BlueprintID")).unwrap_or_default();
+    reskin = Some(ReskinMetadata { provider, product, blueprint_id });
     }
 
     let preferred_final = if preferred.is_empty() { name.clone() } else { preferred };

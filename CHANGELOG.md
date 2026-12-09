@@ -1,13 +1,17 @@
+# CHANGELOG 1.8.2.0 (10-12-2026)
+* Optimized vehicle .bin scanning: single .ap archive open per file, in-memory entry parsing, cached metadata, RailVehicles filtering, throttled progress
+* Reduced native parser traversal overhead
+
 # CHANGELOG 1.8.1.0 (09-12-2026)
 * Minor bug fixes in code and various exclusive .NET11 optimizations
-* New switchable Light/Dark UI system from .NET11
-* New own rust-based .bin parcer replacing serz.exe dependency and speeding up search function
 
 # CHANGELOG 1.8.0.0 (09-12-2026)
 * Ported project to .NET 11 (net11.0-windows / net11.0)
 * Removed explicit System.Configuration.ConfigurationManager reference
 * Updated test packages to .NET 11 compatible versions
 * Added CRC32/ZIP error handling for .ap archives
+* New switchable Light/Dark UI system from .NET11
+* New own rust-based .bin parcer replacing serz.exe dependency and speeding up search function
 
 # CHANGELOG 1.7.1.0 (25-11-2026)
 * Updating all functions, calls, and parameters to be relevant for .NET8

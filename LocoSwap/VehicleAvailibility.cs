@@ -238,6 +238,18 @@ namespace LocoSwap
             return ret;
         }
 
+        public static void MarkAvailable(Vehicle vehicle, bool inApFile, string apPath, string pathWithinAp)
+        {
+            var ret = new VehicleAvailibilityResult
+            {
+                Available = true,
+                InApFile = inApFile,
+                ApPath = apPath,
+                PathWithinAp = pathWithinAp
+            };
+            _vehicleTable[vehicle.XmlPath] = ret;
+        }
+
         public static void ClearTable()
         {
             _vehicleTable.Clear();
