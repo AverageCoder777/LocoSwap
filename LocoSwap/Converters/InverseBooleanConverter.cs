@@ -1,8 +1,7 @@
 using System;
 using System.Windows.Data;
 
-namespace LocoSwap.Converters
-{
+namespace LocoSwap.Converters;
     [ValueConversion(typeof(bool), typeof(bool))]
     public class InverseBooleanConverter : IValueConverter
     {
@@ -25,4 +24,3 @@ namespace LocoSwap.Converters
 
         #endregion
     }
-}

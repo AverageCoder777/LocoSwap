@@ -3,8 +3,7 @@ using System.Windows;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for SettingsWindow.xaml
     /// </summary>
@@ -119,4 +118,3 @@ namespace LocoSwap
             Settings.Default.Save();
         }
     }
-}

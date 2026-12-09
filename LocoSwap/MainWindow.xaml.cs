@@ -16,8 +16,7 @@ using System.Windows.Input;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
@@ -72,18 +71,18 @@ namespace LocoSwap
 
             Loaded += On_MainWindow_Loaded;
 
-            if (routeId != null)
+            if (routeId is not null)
             {
                 var selectedRoute = Routes.FirstOrDefault(r => r.Id == routeId);
-                if (selectedRoute != null)
+                if (selectedRoute is not null)
                 {
                     Loaded += (s, e) =>
                     {
                         RouteList.SelectedItem = selectedRoute;
-                        if (scenarioId != null)
+                        if (scenarioId is not null)
                         {
                             var scenario = Scenarios.FirstOrDefault(sc => sc.Id == scenarioId);
-                            if (scenario != null)
+                            if (scenario is not null)
                             {
                                 ScenarioList.SelectedItem = scenario;
                                 if (consistIndex.HasValue && vehicleIndex.HasValue)
@@ -119,10 +118,10 @@ namespace LocoSwap
         {
             if (e.OriginalSource is not GridViewColumnHeader header) return;
             var column = header.Column;
-            if (column == null) return;
+            if (column is null) return;
 
             var listView = sender as ListView;
-            if (listView == null) return;
+            if (listView is null) return;
 
             string propertyName = null;
             if (column.DisplayMemberBinding is Binding binding)
@@ -138,7 +137,7 @@ namespace LocoSwap
             if (string.IsNullOrEmpty(propertyName)) return;
 
             CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(listView.ItemsSource);
-            if (view == null) return;
+            if (view is null) return;
 
             bool isRoute = listView == RouteList;
             ref GridViewColumn currentColumn = ref (isRoute ? ref _routeSortColumn : ref _scenarioSortColumn);
@@ -166,7 +165,7 @@ namespace LocoSwap
             {
                 Route route = sender as Route;
                 StringCollection favorite = Properties.Settings.Default.FavoriteRoutes ?? new StringCollection();
-                if (Properties.Settings.Default.FavoriteRoutes == null) Properties.Settings.Default.FavoriteRoutes = favorite;
+                if (Properties.Settings.Default.FavoriteRoutes is null) Properties.Settings.Default.FavoriteRoutes = favorite;
                 if (route.IsFavorite)
                 {
                     Log.Debug("Adding {0} to favorite..", route.Name);
@@ -183,7 +182,7 @@ namespace LocoSwap
 
         private void RouteList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (RouteList.SelectedItem != null)
+            if (RouteList.SelectedItem is not null)
             {
                 Refresh_Scenario_List();
             }
@@ -277,7 +276,7 @@ namespace LocoSwap
                             : null;
                     }
 
-                    if (directory == null)
+                    if (directory is null)
                     {
                         Log.Warning("Scenario directory for {0} does not exist", scenario.Id);
                         MessageBox.Show(LocoSwap.Language.Resources.msg_no_directory_selected, LocoSwap.Language.Resources.msg_error, MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -323,7 +322,7 @@ namespace LocoSwap
             var dataContext = ((FrameworkElement)e.OriginalSource).DataContext;
             if (dataContext is Scenario)
             {
-                if (RouteList.SelectedItem == null) return;
+                if (RouteList.SelectedItem is null) return;
                 string routeId = ((Route)RouteList.SelectedItem).Id;
                 new ScenarioEditWindow(routeId, (Scenario)dataContext).Show();
             }
@@ -338,7 +337,7 @@ namespace LocoSwap
                 {
                     scenario.Delete();
                 }
-                if (RouteList.SelectedItem != null)
+                if (RouteList.SelectedItem is not null)
                 {
                     Refresh_Scenario_List();
                 }
@@ -429,7 +428,7 @@ namespace LocoSwap
             try
             {
                 var dispatcher = Application.Current?.Dispatcher;
-                if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+                if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
                 dispatcher.Invoke(action);
             }
             catch (TaskCanceledException) { }
@@ -523,11 +522,11 @@ namespace LocoSwap
         private void AddColumnIfNotExists(GridViewColumn column)
         {
             GridView gridView = ScenarioList.View as GridView;
-            if (gridView != null && !gridView.Columns.Contains(column))
+            if (gridView is not null && !gridView.Columns.Contains(column))
             {
                 gridView.Columns.Insert(0, column);
             }
-            if (RouteList.SelectedItem != null)
+            if (RouteList.SelectedItem is not null)
             {
                 Refresh_Scenario_List();
             }
@@ -536,14 +535,13 @@ namespace LocoSwap
         private void RemoveColumnIfExists(GridViewColumn column)
         {
             GridView gridView = ScenarioList.View as GridView;
-            if (gridView != null && gridView.Columns.Contains(column))
+            if (gridView is not null && gridView.Columns.Contains(column))
             {
                 gridView.Columns.Remove(column);
             }
-            if (RouteList.SelectedItem != null)
+            if (RouteList.SelectedItem is not null)
             {
                 Refresh_Scenario_List();
             }
         }
     }
-}

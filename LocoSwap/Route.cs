@@ -9,8 +9,7 @@ using System.Xml.Serialization;
 using System.Xml.XPath;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public class Route : ModelBase
     {
         private XDocument RouteProperties;
@@ -100,7 +99,7 @@ namespace LocoSwap
                             {
 
                                 ZipArchiveEntry apEntry = zipFile.Entries.Where(entry => entry.FullName == "RouteProperties.xml").FirstOrDefault();
-                                if (apEntry == null) continue;
+                                if (apEntry is null) continue;
                                 string extractPath = Path.Combine(Utilities.GetTempDir(), "RouteProperties.xml");
                                 apEntry.ExtractToFile(extractPath, true);
                                 apFileContainingRouteProperties = apPath;
@@ -127,7 +126,7 @@ namespace LocoSwap
             Name = Utilities.DetermineDisplayName(displayName);
 
             XElement workshopId = RouteProperties.XPathSelectElement("/cRouteProperties/WorkshopId");
-            if (workshopId != null)
+            if (workshopId is not null)
             {
                 IsWorkshop = workshopId.Value != "0";
             }
@@ -250,7 +249,7 @@ namespace LocoSwap
                         using (ZipArchive zipFile = ZipFile.OpenRead(apPath))
                         {
                             ZipArchiveEntry apEntry = zipFile.Entries.Where(entry => entry.FullName == "RouteProperties.xml").FirstOrDefault();
-                            containsRouteProperties = apEntry != null;
+                            containsRouteProperties = apEntry is not null;
                         }
                     }
                     catch (InvalidDataException e)
@@ -287,4 +286,3 @@ namespace LocoSwap
             Value = value.ToString();
         }
     }
-}

@@ -11,8 +11,7 @@ using System.Xml.XPath;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
 
     public enum ScenarioVehicleExistance
     {
@@ -289,7 +288,7 @@ namespace LocoSwap
 
                 XElement driver = consist.Element("Driver").Element("cDriver");
                 string name = "Loose Consist";
-                if (driver != null)
+                if (driver is not null)
                 {
                     IEnumerable<XElement> names = driver.Element("ServiceName").Element("Localisation-cUserLocalisedString").Elements();
                     foreach (XElement nameElement in names)
@@ -322,13 +321,13 @@ namespace LocoSwap
                         type = VehicleType.Wagon;
                     string number = "";
                     XElement uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
-                    if (uniqueNumber != null)
+                    if (uniqueNumber is not null)
                     {
                         number = uniqueNumber.Value;
                     }
                     bool flipped = false;
                     XElement flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
-                    if (flippedElement != null)
+                    if (flippedElement is not null)
                     {
                         flipped = flippedElement.Value == "1";
                     }
@@ -414,7 +413,7 @@ namespace LocoSwap
                                                  where item.Element("Provider").Value.ToString() == provider &&
                                                        item.Element("Product").Value.ToString() == product
                                                  select item;
-            if (entriesFound.FirstOrDefault() != null) return;
+            if (entriesFound.FirstOrDefault() is not null) return;
 
             XElement entry = new XElement("iBlueprintLibrary-cBlueprintSetID");
             Random idRandom = Random.Shared;
@@ -423,7 +422,7 @@ namespace LocoSwap
             do
             {
                 id = idRandom.Next(100000000, 999999999);
-            } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") != null && elem.Attribute(Namespace + "id").Value == id.ToString()));
+            } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString()));
 
             entry.SetAttributeValue(Namespace + "id", id.ToString());
             XElement providerElement = new("Provider");
@@ -518,7 +517,7 @@ namespace LocoSwap
                 do
                 {
                     id = idRandom.Next(100000000, 999999999);
-                } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") != null && elem.Attribute(Namespace + "id").Value == id.ToString()));
+                } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString()));
                 XElement cEngineSimContainer = new XElement("cEngineSimContainer");
                 cEngineSimContainer.SetAttributeValue(Namespace + "id", id.ToString());
                 vehicle.Element("Component").Add(cEngineSimContainer);
@@ -544,7 +543,7 @@ namespace LocoSwap
             }
 
             XElement cCargoComponent = vehicle.Element("Component").Element("cCargoComponent")?.Element("InitialLevel");
-            if (cCargoComponent != null)
+            if (cCargoComponent is not null)
             {
                 int cargoCount = cCargoComponent.Elements().Count();
                 if (newVehicle.CargoCount > cargoCount)
@@ -553,8 +552,8 @@ namespace LocoSwap
                     for (int i = cargoCount; i < newVehicle.CargoCount; ++i)
                     {
                         var newNode = Utilities.GenerateCargoComponentItem(
-                            newVehicle.CargoComponents[i].Item1,
-                            newVehicle.CargoComponents[i].Item2);
+                            newVehicle.CargoComponents[i].Capacity,
+                            newVehicle.CargoComponents[i].AltEncoding);
                         cCargoComponent.Add(newNode);
                     }
                 }
@@ -580,10 +579,10 @@ namespace LocoSwap
                 Log.Debug("Need to remove entities {0} -> {1}", entityCount, newVehicle.EntityCount);
                 cEntityContainer.Elements().Take(entityCount - newVehicle.EntityCount).Remove();
             }
-            if (consist.Element("Driver").Element("cDriver") != null)
+            if (consist.Element("Driver").Element("cDriver") is not null)
             {
                 XElement cDriver = consist.Element("Driver").Element("cDriver");
-                if (cDriver.Element("PlayerDriver") != null)
+                if (cDriver.Element("PlayerDriver") is not null)
                 {
                     if (cDriver.Element("PlayerDriver").Value == "1")
                     {
@@ -591,7 +590,7 @@ namespace LocoSwap
                         var key = cDriver.Element("ServiceName").Descendants("Key").First().Value;
                         XElement sDriverFrontEndDetails = ScenarioProperties.Root.Element("FrontEndDriverList")
                             .Elements("sDriverFrontEndDetails").FirstOrDefault(element => element.Element("ServiceName").Element("Localisation-cUserLocalisedString").Element("Key").Value == key);
-                        if (sDriverFrontEndDetails == null)
+                        if (sDriverFrontEndDetails is null)
                         {
                             Log.Debug("Could not find sDriverFrontEndDetails with key {0}!", key);
                         }
@@ -633,11 +632,11 @@ namespace LocoSwap
             Log.Debug("Changing vehicle number {0} to {1}", originalNumber, newNumber);
 
             var cDriver = consist.Element("Driver").Element("cDriver");
-            if (cDriver != null)
+            if (cDriver is not null)
             {
                 var initialRV = cDriver.Element("InitialRV");
                 var row = initialRV.Elements("e").Skip(vehicleIdx).FirstOrDefault();
-                if (row != null)
+                if (row is not null)
                 {
                     if (row.Value == originalNumber)
                     {
@@ -669,7 +668,7 @@ namespace LocoSwap
             XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
             XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new Exception("Vehicle not found");
             XElement flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
-            if (flippedElement == null)
+            if (flippedElement is null)
             {
                 Log.Debug("Consist {0}, Vehicle {1} does not have Flipped property!", consistIdx, vehicleIdx);
                 return;
@@ -701,7 +700,7 @@ namespace LocoSwap
             }
 
             var cDriver = consist.Element("Driver").Element("cDriver");
-            if (cDriver != null)
+            if (cDriver is not null)
             {
                 var e = new XElement("e");
                 e.SetAttributeValue(Namespace + "type", "cDeltaString");
@@ -737,11 +736,11 @@ namespace LocoSwap
 
             string originalNumber = uniqueNumber.Value;
             var cDriver = consist.Element("Driver").Element("cDriver");
-            if (cDriver != null)
+            if (cDriver is not null)
             {
                 var initialRV = cDriver.Element("InitialRV");
                 var row = initialRV.Elements("e").Skip(vehicleIdx).FirstOrDefault();
-                if (row != null)
+                if (row is not null)
                 {
                     if (row.Value == originalNumber)
                     {
@@ -834,9 +833,9 @@ namespace LocoSwap
 
             var timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             var scenarioFileName = Path.Combine(ScenarioDirectory, "Scenario.bin");
-            var scenarioBackupFileName = Path.Combine(ScenarioDirectory, string.Format("ScenarioBackup-{0}.bin", timestamp));
+            var scenarioBackupFileName = Path.Combine(ScenarioDirectory, $"ScenarioBackup-{timestamp}.bin");
             var scenarioPropertiesFileName = Path.Combine(ScenarioDirectory, "ScenarioProperties.xml");
-            var scenarioPropertiesBackupFileName = Path.Combine(ScenarioDirectory, string.Format("ScenarioPropertiesBackup-{0}.xml", timestamp));
+            var scenarioPropertiesBackupFileName = Path.Combine(ScenarioDirectory, $"ScenarioPropertiesBackup-{timestamp}.xml");
 
             File.Copy(scenarioFileName, scenarioBackupFileName);
             File.Copy(scenarioPropertiesFileName, scenarioPropertiesBackupFileName);
@@ -853,4 +852,3 @@ namespace LocoSwap
             }
         }
     }
-}

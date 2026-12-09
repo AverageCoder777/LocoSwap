@@ -4,12 +4,11 @@ using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     class VehicleGenerator
     {
         private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
-        public static Tuple<XElement, ScenarioVehicle> GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
+        public static (XElement Element, ScenarioVehicle Vehicle) GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
         {
             var retVehicle = new ScenarioVehicle();
             retVehicle.CopyFrom(vehicle);
@@ -68,8 +67,8 @@ namespace LocoSwap
             for (var i = 0; i < vehicle.CargoCount; i++)
             {
                 var newNode = Utilities.GenerateCargoComponentItem(
-                    vehicle.CargoComponents[i].Item1,
-                    vehicle.CargoComponents[i].Item2);
+                    vehicle.CargoComponents[i].Capacity,
+                    vehicle.CargoComponents[i].AltEncoding);
                 cCargoComponent.Add(newNode);
             }
 
@@ -80,7 +79,7 @@ namespace LocoSwap
 
             var idElements = cOwnedEntity
                 .DescendantsAndSelf()
-                .Where(elem => elem.Attribute(Namespace + "id") != null);
+                .Where(elem => elem.Attribute(Namespace + "id") is not null);
 
             Random idRandom = new();
             foreach (var elem in idElements)
@@ -115,7 +114,6 @@ namespace LocoSwap
                 cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.ReskinBlueprintId);
             }
 
-            return new Tuple<XElement, ScenarioVehicle>(cOwnedEntity, retVehicle);
+            return (cOwnedEntity, retVehicle);
         }
     }
-}

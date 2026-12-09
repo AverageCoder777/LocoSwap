@@ -5,8 +5,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     // A XDocument.Load wrapper that tolerates invalid XML characters
     class XmlDocumentLoader
     {
@@ -31,4 +30,3 @@ namespace LocoSwap
             return XDocument.Parse(xmlContent);
         }
     }
-}

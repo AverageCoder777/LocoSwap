@@ -1,7 +1,6 @@
 using System;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     class VehicleTemplates
     {
         public const string EngineXml = @"
@@ -251,4 +250,3 @@ namespace LocoSwap
             };
         }
     }
-}

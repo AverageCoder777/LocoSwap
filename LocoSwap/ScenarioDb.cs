@@ -5,8 +5,7 @@ using System.Text;
 using System.Xml;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public static class ScenarioDb
     {
         public enum DBState
@@ -42,7 +41,7 @@ namespace LocoSwap
         {
             lock (_dbLock)
             {
-                if (scenarioDb != null &&
+                if (scenarioDb is not null &&
                     scenarioDb.TryGetValue(routeId, out var scenarios) &&
                     scenarios.TryGetValue(scenarioId, out var completion))
                 {
@@ -57,7 +56,7 @@ namespace LocoSwap
         {
             lock (_dbLock)
             {
-                if (scenarioDb != null && scenarioDb.TryGetValue(routeId, out var scenarios))
+                if (scenarioDb is not null && scenarioDb.TryGetValue(routeId, out var scenarios))
                 {
                     return new Dictionary<string, ScenarioCompletion>(scenarios);
                 }
@@ -216,4 +215,3 @@ namespace LocoSwap
             return ret;
         }
     }
-}

@@ -17,8 +17,7 @@ using LocoSwap.Language;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for ScenarioEditWindow.xaml
     /// </summary>
@@ -137,7 +136,7 @@ namespace LocoSwap
             try
             {
                 var dispatcher = Application.Current?.Dispatcher;
-                if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+                if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
                 if (dispatcher.CheckAccess())
                 {
                     action();
@@ -221,7 +220,7 @@ namespace LocoSwap
 
             ScenarioVehicle selectedScenarioVehicle = (ScenarioVehicle)VehicleListBox.SelectedItem;
 
-            if (selectedScenarioVehicle == null || selectedScenarioVehicle.Exists == VehicleExistance.Found) return;
+            if (selectedScenarioVehicle is null || selectedScenarioVehicle.Exists == VehicleExistance.Found) return;
 
             string[] splittedPath = selectedScenarioVehicle.XmlPath.Split(Path.DirectorySeparatorChar);
 
@@ -237,20 +236,20 @@ namespace LocoSwap
             {
                 string currentDirectoryName = splittedPath[index];
 
-                if (currentItem == null)
+                if (currentItem is null)
                 {
                     // If currentItem is null, it means we are at the beginning or the previous item was not found.
                     // We need to find the corresponding item in the TreeView.
                     currentItem = (DirectoryItem)dt.ItemContainerGenerator.Items
                         .FirstOrDefault(p => ((DirectoryItem)p).Name == currentDirectoryName);
 
-                    if (currentItem != null)
+                    if (currentItem is not null)
                     {
                         // If the item is found, get the corresponding TreeViewItem.
                         currentItem.PopulateSubDirectories();
                         currentTreeViewItem = (TreeViewItem)dt.ItemContainerGenerator.ContainerFromItem(currentItem);
 
-                        if (currentTreeViewItem != null)
+                        if (currentTreeViewItem is not null)
                         {
                             // Expand and select the item.
                             currentTreeViewItem.IsExpanded = true;
@@ -266,13 +265,13 @@ namespace LocoSwap
                     DirectoryItem subdirectory = currentItem.SubDirectories
                         .FirstOrDefault(p => p.Name == currentDirectoryName);
 
-                    if (subdirectory != null)
+                    if (subdirectory is not null)
                     {
                         // If the subdirectory is found, get the corresponding TreeViewItem.
                         subdirectory.PopulateSubDirectories();
                         currentTreeViewItem = (TreeViewItem)currentTreeViewItem.ItemContainerGenerator.ContainerFromItem(subdirectory);
 
-                        if (currentTreeViewItem != null)
+                        if (currentTreeViewItem is not null)
                         {
                             // Expand and select the item.
                             currentTreeViewItem.IsExpanded = true;
@@ -309,7 +308,7 @@ namespace LocoSwap
         private void ScanButton_Click(object sender, RoutedEventArgs e)
         {
             DirectoryItem selected = DirectoryTree.SelectedItem as DirectoryItem;
-            if (selected == null)
+            if (selected is null)
             {
                 MessageBox.Show(
                     LocoSwap.Language.Resources.msg_no_directory_selected,
@@ -573,7 +572,7 @@ namespace LocoSwap
             // Re-enable sorting and refresh the view once.
             try
             {
-                if (availableVehiclesSource != null)
+                if (availableVehiclesSource is not null)
                 {
                     if (availableVehiclesSource.SortDescriptions.Count == 0)
                         availableVehiclesSource.SortDescriptions.Add(new SortDescription("DisplayName", ListSortDirection.Ascending));
@@ -587,7 +586,7 @@ namespace LocoSwap
                 SafeDispatcherInvoke(() =>
                 {
                     CollectionView AvailableVehicleListview = (CollectionView)CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource);
-                    if (AvailableVehicleListview != null) AvailableVehicleListview.Filter = AvailableVehicleFilter;
+                    if (AvailableVehicleListview is not null) AvailableVehicleListview.Filter = AvailableVehicleFilter;
                 });
             }
             catch { }
@@ -598,7 +597,7 @@ namespace LocoSwap
 
         private void InsertButton_Click(bool after)
         {
-            if (AvailableVehicleListBox.SelectedItem == null || VehicleListBox.SelectedItem == null)
+            if (AvailableVehicleListBox.SelectedItem is null || VehicleListBox.SelectedItem is null)
             {
                 MessageBox.Show(
                     LocoSwap.Language.Resources.msg_no_vehicle_selected,
@@ -679,7 +678,7 @@ namespace LocoSwap
 
         private void ReplaceButton_Click(object sender, RoutedEventArgs e)
         {
-            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem == null)
+            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem is null)
             {
                 MessageBox.Show(
                     LocoSwap.Language.Resources.msg_no_vehicle_selected,
@@ -735,7 +734,7 @@ namespace LocoSwap
                 else
                 {
                     MessageBox.Show(
-                        saveError != null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
+                        saveError is not null ? saveError.Message : LocoSwap.Language.Resources.msg_write_access_denied,
                         LocoSwap.Language.Resources.msg_error,
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
@@ -755,7 +754,7 @@ namespace LocoSwap
         private void AvailableVehicleNumberListButton_Click(object sender, RoutedEventArgs e)
         {
             AvailableVehicle vehicle = (AvailableVehicle)AvailableVehicleListBox.SelectedItem;
-            if (vehicle == null) return;
+            if (vehicle is null) return;
             VehicleNumberSelectionWindow window = new VehicleNumberSelectionWindow(vehicle.NumberingList, VehicleNumberSelectionWindow.WindowType.List);
             window.ShowDialog();
         }
@@ -794,7 +793,7 @@ namespace LocoSwap
 
         private void ReplaceIdenticalButton_Click(object sender, RoutedEventArgs e)
         {
-            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem == null)
+            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem is null)
             {
                 MessageBox.Show(
                     LocoSwap.Language.Resources.msg_no_vehicle_selected,
@@ -836,7 +835,7 @@ namespace LocoSwap
 
         private void CancelScanningButton_Click(object sender, RoutedEventArgs e)
         {
-            if (ScanCancellationTokenSource != null)
+            if (ScanCancellationTokenSource is not null)
             {
                 ScanCancellationTokenSource.Cancel();
             }
@@ -876,7 +875,7 @@ namespace LocoSwap
             foreach (ScenarioVehicle vehicle in targetVehicleList)
             {
                 var existingItem = Settings.Default.Preset.Find(vehicle.XmlPath);
-                if (existingItem != null)
+                if (existingItem is not null)
                 {
                     Settings.Default.Preset.List.Remove(existingItem);
                 }
@@ -894,7 +893,7 @@ namespace LocoSwap
 
         private void AddToRulesButton_Click(object sender, RoutedEventArgs e)
         {
-            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem == null)
+            if (VehicleListBox.SelectedItems.Count == 0 || AvailableVehicleListBox.SelectedItem is null)
             {
                 MessageBox.Show(
                         LocoSwap.Language.Resources.msg_no_vehicle_selected,
@@ -915,7 +914,7 @@ namespace LocoSwap
 
         private void BringUpPresetWindow()
         {
-            if (PresetWindow != null)
+            if (PresetWindow is not null)
             {
                 PresetWindow.Activate();
                 return;
@@ -952,7 +951,7 @@ namespace LocoSwap
                 foreach (ScenarioVehicle vehicle in consist.Vehicles)
                 {
                     var rule = selectedPresetRules.Where((item) => item.TargetXmlPath.Equals(vehicle.XmlPath, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
-                    if (rule == null) continue;
+                    if (rule is null) continue;
                     vehicle.CopyFrom(availableVehicles[rule.NewXmlPath]);
                     ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, availableVehicles[rule.NewXmlPath]);
                     ViewModel.Scenario.ChangeVehicleNumber(consist.Idx, vehicle.Idx, vehicle.Number);
@@ -976,11 +975,11 @@ namespace LocoSwap
         private void Window_Closed(object sender, EventArgs e)
         {
             _isClosing = true;
-            if (ScanCancellationTokenSource != null)
+            if (ScanCancellationTokenSource is not null)
             {
                 try { ScanCancellationTokenSource.Cancel(); } catch { }
             }
-            if (PresetWindow != null) PresetWindow.Close();
+            if (PresetWindow is not null) PresetWindow.Close();
         }
 
         private void FlipButton_Click(object sender, RoutedEventArgs e)
@@ -1074,7 +1073,7 @@ namespace LocoSwap
                         {
                             var item = Settings.Default.Preset.Find(vehicle.XmlPath);
 
-                            if (item != null)
+                            if (item is not null)
                             {
                                 var binPath = Path.ChangeExtension(item.NewXmlPath, "bin");
 
@@ -1115,4 +1114,3 @@ namespace LocoSwap
             Utilities.OpenManual();
         }
     }
-}

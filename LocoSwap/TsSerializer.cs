@@ -8,11 +8,10 @@ using System.Xml;
 using System.Xml.Linq;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     static class TsSerializer
     {
-        private static Process InvokeSerz(string path)
+        private static ProcessStartInfo CreateStartInfo(string path)
         {
             var startInfo = new ProcessStartInfo
             {
@@ -24,14 +23,7 @@ namespace LocoSwap
                 CreateNoWindow = true
             };
 
-            Process process = new Process
-            {
-                StartInfo = startInfo,
-                EnableRaisingEvents = true
-            };
-
-            process.Start();
-            return process;
+            return startInfo;
         }
         public static XDocument Load(string binPath)
         {
@@ -53,7 +45,7 @@ namespace LocoSwap
         {
             FileInfo binInfo = new(binPath);
             string baseName = Path.GetFileNameWithoutExtension(binInfo.Name);
-            string tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
+            string tempName = $"{baseName}-{Random.Shared.Next(10000, 99999)}.bin";
 
             string tempBinPath;
             string tempXmlPath;
@@ -73,32 +65,25 @@ namespace LocoSwap
                 tempXmlPath = Path.ChangeExtension(tempBinPath, "xml");
             }
 
-            using Process serz = InvokeSerz(tempBinPath);
-            var stdoutTask = serz.StandardOutput.ReadToEndAsync(cancellationToken);
-            var stderrTask = serz.StandardError.ReadToEndAsync(cancellationToken);
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(60000);
 
+            ProcessStartInfo startInfo = CreateStartInfo(tempBinPath);
+            ProcessTextOutput output;
             try
             {
-                var exitTask = serz.WaitForExitAsync(cancellationToken);
-                var delayTask = Task.Delay(60000, cancellationToken);
-                var winner = await Task.WhenAny(exitTask, delayTask).ConfigureAwait(false);
-                if (winner == delayTask)
-                {
-                    try { serz.Kill(true); } catch { }
-                    throw new TimeoutException($"serz timed out for {binPath}");
-                }
-                cancellationToken.ThrowIfCancellationRequested();
-                await exitTask.ConfigureAwait(false);
+                output = await Process.RunAndCaptureTextAsync(startInfo, timeoutCts.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                try { serz.Kill(true); } catch { }
-                throw;
+                if (cancellationToken.IsCancellationRequested)
+                    throw;
+                throw new TimeoutException($"serz timed out for {binPath}");
             }
 
-            string stdout = await stdoutTask.ConfigureAwait(false);
-            string stderr = await stderrTask.ConfigureAwait(false);
-            int exitCode = serz.ExitCode;
+            string stdout = output.StandardOutput;
+            string stderr = output.StandardError;
+            int exitCode = output.ExitStatus.ExitCode;
             if (exitCode != 0)
             {
                 Log.Warning("serz failed ({ExitCode}): {Stderr}", exitCode, stderr);
@@ -131,22 +116,23 @@ namespace LocoSwap
             }
             stream.Flush();
 
-            using Process serz = InvokeSerz(xmlPath);
-            var stdoutTask = serz.StandardOutput.ReadToEndAsync();
-            var stderrTask = serz.StandardError.ReadToEndAsync();
-            if (!serz.WaitForExit(60000))
+            ProcessStartInfo saveStartInfo = CreateStartInfo(xmlPath);
+            ProcessTextOutput saveOutput;
+            try
             {
-                try { serz.Kill(true); } catch { }
-                try { serz.WaitForExit(5000); } catch { }
-                throw new TimeoutException($"serz timed out");
+                saveOutput = Process.RunAndCaptureText(saveStartInfo, TimeSpan.FromMilliseconds(60000));
             }
-            string stdout = stdoutTask.GetAwaiter().GetResult();
-            string stderr = stderrTask.GetAwaiter().GetResult();
-            Log.Debug("Serz output: {0}", stdout);
-            if (serz.ExitCode != 0)
+            catch (TimeoutException)
             {
-                Log.Warning("serz failed ({ExitCode}): {Stderr}", serz.ExitCode, stderr);
-                throw new Exception($"serz failed ({serz.ExitCode}): {stderr}");
+                throw new TimeoutException("serz timed out");
+            }
+            string stdout = saveOutput.StandardOutput;
+            string stderr = saveOutput.StandardError;
+            Log.Debug("Serz output: {0}", stdout);
+            if (saveOutput.ExitStatus.ExitCode != 0)
+            {
+                Log.Warning("serz failed ({ExitCode}): {Stderr}", saveOutput.ExitStatus.ExitCode, stderr);
+                throw new Exception($"serz failed ({saveOutput.ExitStatus.ExitCode}): {stderr}");
             }
             if (!string.IsNullOrWhiteSpace(stderr))
                 Log.Warning("serz stderr: {Stderr}", stderr);
@@ -154,4 +140,3 @@ namespace LocoSwap
             return;
         }
     }
-}

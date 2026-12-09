@@ -2,8 +2,7 @@ using System.Collections.ObjectModel;
 using System.Configuration;
 using System.Linq;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     [SettingsSerializeAs(SettingsSerializeAs.Xml)]
     public class SwapPresetItem : ModelBase
     {
@@ -29,4 +28,3 @@ namespace LocoSwap
             return List.Where((item) => item.TargetXmlPath.Equals(targetXmlPath, System.StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
         }
     }
-}

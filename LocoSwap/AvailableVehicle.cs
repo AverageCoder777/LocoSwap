@@ -11,18 +11,17 @@ using System.Windows;
 using System.Xml.Linq;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public class AvailableVehicle : Vehicle
     {
         private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
         private static readonly ConcurrentDictionary<string, VehicleBinMetadata> _metadataCache = new(StringComparer.OrdinalIgnoreCase);
 
-        private List<Tuple<string, string>> _cargoComponents;
+        private List<(string Capacity, string AltEncoding)> _cargoComponents;
         private int _entityCount;
         private List<string> _numberingList;
         private XElement _nameLocalisedString;
-        public List<Tuple<string, string>> CargoComponents
+        public List<(string Capacity, string AltEncoding)> CargoComponents
         {
             get => _cargoComponents;
             set => SetProperty(ref _cargoComponents, value);
@@ -78,9 +77,9 @@ namespace LocoSwap
             string actualBinPath = Path.Combine(Properties.Settings.Default.TsPath, "Assets", binPath);
             byte[] actualData = data;
 
-            if (metadata == null)
+            if (metadata is null)
             {
-                if (data == null)
+                if (data is null)
                 {
                     VehicleAvailibilityResult selfAvalibility = VehicleAvailibility.IsVehicleAvailable(this);
                     if (!selfAvalibility.Available)
@@ -95,12 +94,12 @@ namespace LocoSwap
                             using (var zipFile = ZipFile.OpenRead(selfAvalibility.ApPath))
                             {
                                 var binEntry = zipFile.Entries.Where(entry => entry.FullName == selfAvalibility.PathWithinAp).FirstOrDefault();
-                                if (binEntry == null)
+                                if (binEntry is null)
                                 {
                                     throw new Exception("Unable to load vehicle: bin file not found within .ap file");
                                 }
                                 var baseName = Path.GetFileNameWithoutExtension(selfAvalibility.PathWithinAp);
-                                var tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
+                                var tempName = $"{baseName}-{Random.Shared.Next(10000, 99999)}.bin";
                                 actualBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
                                 Utilities.RemoveFile(actualBinPath);
                                 using (var fileStream = new FileStream(actualBinPath, FileMode.Create))
@@ -124,13 +123,13 @@ namespace LocoSwap
             }
 
             bool nativeUsed = false;
-            if (metadata == null && NativeSerz.UseNativeSerz)
+            if (metadata is null && NativeSerz.UseNativeSerz)
             {
                 try
                 {
                     string nativeError;
                     bool ok;
-                    if (actualData != null)
+                    if (actualData is not null)
                     {
                         ok = NativeSerz.TryParseVehicleBytes(actualData, Properties.Settings.Default.Language, out metadata, out nativeError);
                     }
@@ -138,7 +137,7 @@ namespace LocoSwap
                     {
                         ok = NativeSerz.TryParseVehicleBin(actualBinPath, Properties.Settings.Default.Language, out metadata, out nativeError);
                     }
-                    if (ok && metadata != null)
+                    if (ok && metadata is not null)
                     {
                         _metadataCache[binPath] = metadata;
                     }
@@ -155,7 +154,7 @@ namespace LocoSwap
                 }
             }
 
-            if (metadata != null)
+            if (metadata is not null)
             {
                 try
                 {
@@ -164,13 +163,13 @@ namespace LocoSwap
 
                     Length = metadata.Length;
 
-                    if (metadata.BlueprintKind == "Engine")
+                    if (metadata.BlueprintKind is "Engine")
                         Type = VehicleType.Engine;
-                    else if (metadata.BlueprintKind == "Wagon")
+                    else if (metadata.BlueprintKind is "Wagon")
                         Type = VehicleType.Wagon;
-                    else if (metadata.BlueprintKind == "Tender")
+                    else if (metadata.BlueprintKind is "Tender")
                         Type = VehicleType.Tender;
-                    else if (metadata.BlueprintKind == "Reskin")
+                    else if (metadata.BlueprintKind is "Reskin")
                     {
                         if (!acceptReskin)
                         {
@@ -182,7 +181,7 @@ namespace LocoSwap
                         ReskinProduct = Product;
                         ReskinBlueprintId = BlueprintId;
 
-                        if (metadata.Reskin == null)
+                        if (metadata.Reskin is null)
                         {
                             throw new Exception("Cannot get vehicle information from reskin blueprint.");
                         }
@@ -210,10 +209,10 @@ namespace LocoSwap
 
                     EntityCount = metadata.EntityCount;
 
-                    CargoComponents = new List<Tuple<string, string>>();
+                    CargoComponents = new List<(string, string)>();
                     foreach (var c in metadata.Cargo)
                     {
-                        CargoComponents.Add(new Tuple<string, string>(c.Capacity, c.AltEncoding));
+                        CargoComponents.Add((c.Capacity, c.AltEncoding));
                     }
 
                     try
@@ -245,7 +244,7 @@ namespace LocoSwap
 
             if (!nativeUsed)
             {
-                if (!File.Exists(actualBinPath) && actualData != null)
+                if (!File.Exists(actualBinPath) && actualData is not null)
                 {
                     var tempName = Path.GetFileName(binPath);
                     actualBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
@@ -266,7 +265,7 @@ namespace LocoSwap
                                                    where item.Name == "cEngineBlueprint" || item.Name == "cWagonBlueprint" || item.Name == "cReskinBlueprint" || item.Name == "cTenderBlueprint"
                                                    select item;
                 XElement blueprint = blueprints.FirstOrDefault();
-                if (blueprint == null)
+                if (blueprint is null)
                 {
                     throw new Exception("The blueprint is not an engine, wagen or reskin");
                 }
@@ -278,7 +277,7 @@ namespace LocoSwap
                 var preferredDisplayName = Utilities.DetermineDisplayName(displayNameNode);
                 if (preferredDisplayName != "") DisplayName = preferredDisplayName;
 
-                var collisionLengthNode = document.Root.Descendants("CollisionLength").FirstOrDefault(); if (collisionLengthNode != null) Length = float.Parse(collisionLengthNode.Value, CultureInfo.InvariantCulture);
+                var collisionLengthNode = document.Root.Descendants("CollisionLength").FirstOrDefault(); if (collisionLengthNode is not null) Length = float.Parse(collisionLengthNode.Value, CultureInfo.InvariantCulture);
 
                 if (blueprint.Name == "cEngineBlueprint")
                     Type = VehicleType.Engine;
@@ -333,17 +332,17 @@ namespace LocoSwap
 
                 EntityCount = document.Root.Descendants("cEntityContainerBlueprint-sChild").Count();
 
-                CargoComponents = new List<Tuple<string, string>>();
+                CargoComponents = new List<(string, string)>();
                 XElement cargoDef = document.Root.Descendants("CargoDef").FirstOrDefault();
-                if (cargoDef != null)
+                if (cargoDef is not null)
                 {
                     foreach (var cBulkCargoDef in cargoDef.Elements())
                     {
                         var capacity = cBulkCargoDef.Element("Capacity");
-                        var tuple = new Tuple<string, string>("0", "0000000000000000");
-                        if (capacity != null)
+                        var tuple = ("0", "0000000000000000");
+                        if (capacity is not null)
                         {
-                            tuple = new Tuple<string, string>(
+                            tuple = (
                                 capacity.Value,
                                 capacity.Attribute(Namespace + "alt_encoding").Value);
                         }
@@ -373,11 +372,11 @@ namespace LocoSwap
                 el.Value = kv.Value ?? "";
                 loc.Add(el);
             }
-            if (loc.Element("Other") == null)
+            if (loc.Element("Other") is null)
             {
                 loc.Add(new XElement("Other"));
             }
-            if (loc.Element("Key") == null)
+            if (loc.Element("Key") is null)
             {
                 var keyEl = new XElement("Key");
                 keyEl.SetAttributeValue(Namespace + "type", "cDeltaString");
@@ -387,4 +386,3 @@ namespace LocoSwap
             return loc;
         }
     }
-}

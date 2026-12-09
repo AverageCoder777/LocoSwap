@@ -8,15 +8,8 @@ using System.Linq;
 using System.Xml.Linq;
 using Serilog;
 
-namespace LocoSwap
-{
-    public struct VehicleAvailibilityResult
-    {
-        public bool Available;
-        public bool InApFile;
-        public string ApPath;
-        public string PathWithinAp;
-    }
+namespace LocoSwap;
+    public readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string ApPath, string PathWithinAp);
     static class VehicleAvailibility
     {
         private static ConcurrentDictionary<string, VehicleAvailibilityResult> _vehicleTable;
@@ -68,7 +61,7 @@ namespace LocoSwap
                     componentsList.Add("LocoInformation");
                     componentsList.Add("image.png");
                     var imageEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == string.Join("/", componentsList));
-                    if (imageEntry == null)
+                    if (imageEntry is null)
                     {
                         _vehicleImageTable[xmlPath] = "/LocoSwap;component/Resources/PreviewNotAvailable.png";
                         return _vehicleImageTable[xmlPath];
@@ -135,7 +128,7 @@ namespace LocoSwap
                         using (var zipFile = ZipFile.OpenRead(ap))
                         {
                             var dcsvEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == string.Join("/", components.Skip(2)) + ".dcsv");
-                            if (dcsvEntry == null) continue;
+                            if (dcsvEntry is null) continue;
                             dcsvPath = Path.Combine(Utilities.GetTempDir(), Path.GetFileName(dcsvPath));
                             Utilities.RemoveFile(dcsvPath);
                             dcsvEntry.ExtractToFile(dcsvPath, true);
@@ -155,7 +148,7 @@ namespace LocoSwap
             IEnumerable<XElement> cCSVItems = dcsv.Descendants("cCSVItem");
             foreach (XElement cCSVItem in cCSVItems)
             {
-                if (cCSVItem.Element("Name") == null) continue;
+                if (cCSVItem.Element("Name") is null) continue;
                 list.Add(cCSVItem.Element("Name").Value);
             }
             _numberingListCache[location] = list;
@@ -164,13 +157,7 @@ namespace LocoSwap
 
         public static VehicleAvailibilityResult IsVehicleAvailable(Vehicle vehicle)
         {
-            VehicleAvailibilityResult ret = new()
-            {
-                Available = false,
-                InApFile = false,
-                ApPath = null,
-                PathWithinAp = null
-            };
+            VehicleAvailibilityResult ret = new(false, false, null, null);
             if (vehicle.IsReskin)
             {
                 Vehicle reskinAsVehicle = new(vehicle.ReskinProvider, vehicle.ReskinProduct, vehicle.ReskinBlueprintId, "Reskin", 0);
@@ -189,9 +176,9 @@ namespace LocoSwap
             var binPath = Path.ChangeExtension(xmlPath, "bin");
             if (File.Exists(binPath))
             {
-                ret.Available = true;
-                _vehicleTable[vehicle.XmlPath] = ret;
-                return ret;
+                var availableRet = ret with { Available = true };
+                _vehicleTable[vehicle.XmlPath] = availableRet;
+                return availableRet;
             }
 
             var apDirectory = Path.Combine(Properties.Settings.Default.TsPath, "Assets", vehicle.Provider, vehicle.Product);
@@ -225,12 +212,9 @@ namespace LocoSwap
                 }
                 if (found)
                 {
-                    ret.Available = true;
-                    ret.InApFile = true;
-                    ret.ApPath = foundApPath;
-                    ret.PathWithinAp = binName;
-                    _vehicleTable[vehicle.XmlPath] = ret;
-                    return ret;
+                    var foundRet = new VehicleAvailibilityResult(true, true, foundApPath, binName);
+                    _vehicleTable[vehicle.XmlPath] = foundRet;
+                    return foundRet;
                 }
             }
 
@@ -240,13 +224,7 @@ namespace LocoSwap
 
         public static void MarkAvailable(Vehicle vehicle, bool inApFile, string apPath, string pathWithinAp)
         {
-            var ret = new VehicleAvailibilityResult
-            {
-                Available = true,
-                InApFile = inApFile,
-                ApPath = apPath,
-                PathWithinAp = pathWithinAp
-            };
+            var ret = new VehicleAvailibilityResult(true, inApFile, apPath, pathWithinAp);
             _vehicleTable[vehicle.XmlPath] = ret;
         }
 
@@ -258,4 +236,3 @@ namespace LocoSwap
             _numberingListCache.Clear();
         }
     }
-}

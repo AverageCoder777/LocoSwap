@@ -2,8 +2,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public class ModelBase : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
@@ -19,4 +18,3 @@ namespace LocoSwap
             return false;
         }
     }
-}

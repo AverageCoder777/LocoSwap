@@ -3,8 +3,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for VehicleNumberSelectionWindow.xaml
     /// </summary>
@@ -69,4 +68,3 @@ namespace LocoSwap
             }
         }
     }
-}

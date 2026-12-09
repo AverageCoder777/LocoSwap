@@ -1,7 +1,6 @@
 using System;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public class ScenarioVehicle : Vehicle
     {
         private int _idx;
@@ -78,4 +77,3 @@ namespace LocoSwap
             }
         }
     }
-}

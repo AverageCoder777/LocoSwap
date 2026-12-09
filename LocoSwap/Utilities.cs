@@ -8,8 +8,7 @@ using System.Xml.Linq;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public static class Utilities
     {
         private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
@@ -125,13 +124,13 @@ namespace LocoSwap
 
         public static void CopyUserLocalisedString(XElement dest, XElement orig)
         {
-            if (dest == null || orig == null) return;
+            if (dest is null || orig is null) return;
             var names = new string[] { "English", "French", "Italian", "German", "Spanish", "Dutch", "Polish", "Russian", "Key" };
             foreach (var name in names)
             {
                 XElement destName = dest.Element(name);
                 XElement origName = orig.Element(name);
-                if (destName != null && origName != null)
+                if (destName is not null && origName is not null)
                 {
                     destName.Value = origName.Value;
                 }
@@ -141,7 +140,7 @@ namespace LocoSwap
 
         public static string DetermineDisplayName(XElement localisedString)
         {
-            if (localisedString == null) return "";
+            if (localisedString is null) return "";
 
             var lang = Settings.Default.Language;
             if (lang == "") lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
@@ -162,7 +161,7 @@ namespace LocoSwap
                 convertedLang = langConversionTable[lang];
             }
             XElement preferredElement = localisedString.Element(convertedLang);
-            if (preferredElement != null)
+            if (preferredElement is not null)
             {
                 if (preferredElement.Value != "") return preferredElement.Value;
             }
@@ -180,13 +179,11 @@ namespace LocoSwap
             return result;
         }
 
-        public static Tuple<ulong, ulong> GetUUIDLongs(Guid guid)
+        public static (ulong First, ulong Second) GetUUIDLongs(Guid guid)
         {
-            var result = new Tuple<ulong, ulong>(
+            return (
                 BitConverter.ToUInt64(guid.ToByteArray(), 0),
                 BitConverter.ToUInt64(guid.ToByteArray(), 8));
-
-            return result;
         }
 
         public static XElement GenerateCGUID()
@@ -254,7 +251,7 @@ namespace LocoSwap
             string manualFileName = sourceArray.Select(f => Path.Combine(baseDir, f))
                 .FirstOrDefault(File.Exists);
 
-            if (manualFileName == null)
+            if (manualFileName is null)
             {
                 MessageBox.Show(Language.Resources.msg_manual_not_found, Language.Resources.msg_message,
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -264,4 +261,3 @@ namespace LocoSwap
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = manualFileName, UseShellExecute = true });
         }
     }
-}

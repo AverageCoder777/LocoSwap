@@ -1,8 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public class DirectoryItem : ModelBase
     {
         private string _name;
@@ -61,4 +60,3 @@ namespace LocoSwap
             Populated = true;
         }
     }
-}

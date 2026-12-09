@@ -2,14 +2,13 @@ using System;
 using System.Globalization;
 using System.Windows.Data;
 
-namespace LocoSwap.Converters
-{
+namespace LocoSwap.Converters;
     [ValueConversion(typeof(VehicleExistance), typeof(string))]
     public class VehicleStatusToImageConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value == null) return string.Empty;
+            if (value is null) return string.Empty;
             var status = (VehicleExistance)value;
             string image;
             switch (status)
@@ -44,7 +43,7 @@ namespace LocoSwap.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value == null) return string.Empty;
+            if (value is null) return string.Empty;
             var status = (ConsistVehicleExistance)value;
             string image;
             switch (status)
@@ -84,7 +83,7 @@ namespace LocoSwap.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value == null) return string.Empty;
+            if (value is null) return string.Empty;
             var status = (ScenarioVehicleExistance)value;
             string image;
             switch (status)
@@ -109,4 +108,3 @@ namespace LocoSwap.Converters
             throw new NotSupportedException();
         }
     }
-}

@@ -2,8 +2,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for AllVehiclesWindow.xaml
     /// </summary>
@@ -28,4 +27,3 @@ namespace LocoSwap
             DataContext = ViewModel;
         }
     }
-}

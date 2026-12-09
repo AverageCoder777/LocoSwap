@@ -14,8 +14,7 @@ using System.Xml.Serialization;
 using LocoSwap.Properties;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public partial class App : Application
     {
         private const string LogFileName = "debug.log";
@@ -80,7 +79,7 @@ namespace LocoSwap
                 File.Delete(file);
             }
 
-            if (Settings.Default.Preset == null) Settings.Default.Preset = new SwapPreset();
+            if (Settings.Default.Preset is null) Settings.Default.Preset = new SwapPreset();
 
             while (Settings.Default.TsPath == "")
             {
@@ -135,12 +134,12 @@ namespace LocoSwap
 
             string routeId = null;
             string scenarioId = null;
-            if (scenarioPath != null && Directory.Exists(scenarioPath))
+            if (scenarioPath is not null && Directory.Exists(scenarioPath))
             {
                 var scenarioDir = new DirectoryInfo(scenarioPath);
                 scenarioId = scenarioDir.Name;
-                var routeDir = scenarioDir.Parent != null ? scenarioDir.Parent.Parent : null;
-                routeId = routeDir != null ? routeDir.Name : null;
+                var routeDir = scenarioDir.Parent is not null ? scenarioDir.Parent.Parent : null;
+                routeId = routeDir is not null ? routeDir.Name : null;
             }
             else if (args.Length >= 2)
             {
@@ -150,7 +149,7 @@ namespace LocoSwap
 
             try
             {
-                if (routeId != null && scenarioId != null)
+                if (routeId is not null && scenarioId is not null)
                 {
                     var scenario = new Scenario(new Route(routeId), scenarioId, "");
                     var w = new ScenarioEditWindow(routeId, scenario);
@@ -188,7 +187,7 @@ namespace LocoSwap
                     .Where(File.Exists)
                     .OrderByDescending(File.GetLastWriteTimeUtc)
                     .FirstOrDefault();
-                if (legacyPath == null) return;
+                if (legacyPath is null) return;
 
                 var doc = XDocument.Load(legacyPath);
                 string Get(string name)
@@ -309,7 +308,7 @@ namespace LocoSwap
         {
             try
             {
-                if (exception != null)
+                if (exception is not null)
                 {
                     Log.Error(exception, "Uncaught {Source} exception", source);
                 }
@@ -358,4 +357,3 @@ namespace LocoSwap
             };
         }
     }
-}

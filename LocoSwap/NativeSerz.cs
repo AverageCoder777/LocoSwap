@@ -5,8 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Serilog;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public enum LsSerzStatus
     {
         Ok = 0,
@@ -59,6 +58,12 @@ namespace LocoSwap
         public NativeReskinMetadata Reskin { get; set; }
     }
 
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
+    [JsonSerializable(typeof(VehicleBinMetadata))]
+    [JsonSerializable(typeof(NativeCargoMetadata))]
+    [JsonSerializable(typeof(NativeReskinMetadata))]
+    internal partial class NativeSerzJsonContext : JsonSerializerContext { }
+
     static class NativeSerz
     {
         public static bool UseNativeSerz = true;
@@ -97,8 +102,8 @@ namespace LocoSwap
                 string json = Marshal.PtrToStringUTF8(outPtr);
                 ls_serz_free_string(outPtr);
                 outPtr = IntPtr.Zero;
-                metadata = JsonSerializer.Deserialize<VehicleBinMetadata>(json, JsonOptions);
-                if (metadata == null)
+                metadata = JsonSerializer.Deserialize(json, NativeSerzJsonContext.Default.VehicleBinMetadata);
+                if (metadata is null)
                 {
                     error = "null metadata";
                     return false;
@@ -132,7 +137,7 @@ namespace LocoSwap
             IntPtr outPtr = IntPtr.Zero;
             try
             {
-                if (data == null || data.Length == 0)
+                if (data is null || data.Length == 0)
                 {
                     error = "empty data";
                     return false;
@@ -149,8 +154,8 @@ namespace LocoSwap
                 string json = Marshal.PtrToStringUTF8(outPtr);
                 ls_serz_free_string(outPtr);
                 outPtr = IntPtr.Zero;
-                metadata = JsonSerializer.Deserialize<VehicleBinMetadata>(json, JsonOptions);
-                return metadata != null;
+                metadata = JsonSerializer.Deserialize(json, NativeSerzJsonContext.Default.VehicleBinMetadata);
+                return metadata is not null;
             }
             catch (Exception e)
             {
@@ -165,4 +170,3 @@ namespace LocoSwap
             }
         }
     }
-}

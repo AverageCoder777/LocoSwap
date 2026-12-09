@@ -1,8 +1,7 @@
 using System;
 using System.IO;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public enum VehicleType
     {
         Unknown,
@@ -92,7 +91,7 @@ namespace LocoSwap
         {
             get
             {
-                return string.Format("{0}\\{1}\\{2}", Provider, Product, BlueprintId);
+                return $"{Provider}\\{Product}\\{BlueprintId}";
             }
         }
         public string FullXmlPath
@@ -106,7 +105,7 @@ namespace LocoSwap
         {
             get
             {
-                return string.Format("{0}\\{1}\\{2}", ReskinProvider, ReskinProduct, ReskinBlueprintId);
+                return $"{ReskinProvider}\\{ReskinProduct}\\{ReskinBlueprintId}";
             }
         }
         public string ReskinFullXmlPath
@@ -147,4 +146,3 @@ namespace LocoSwap
             Length = (float)Math.Round(length, 2);
         }
     }
-}

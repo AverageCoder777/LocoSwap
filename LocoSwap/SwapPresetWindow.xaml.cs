@@ -6,8 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using LocoSwap.Properties;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     /// <summary>
     /// Interaction logic for SwapPresetWindow.xaml
     /// </summary>
@@ -76,4 +75,3 @@ namespace LocoSwap
             PresetsFilterTextbox.Text = "";
         }
     }
-}

@@ -7,8 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 
-namespace LocoSwap.Converters
-{
+namespace LocoSwap.Converters;
     public class BooleanToVisibilityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -26,4 +25,3 @@ namespace LocoSwap.Converters
             throw new NotImplementedException();
         }
     }
-}

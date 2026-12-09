@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 
-namespace LocoSwap
-{
+namespace LocoSwap;
     public enum ConsistVehicleExistance
     {
         Found,
@@ -84,4 +83,3 @@ namespace LocoSwap
             }
         }
     }
-}
