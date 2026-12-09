@@ -8,12 +8,12 @@
         xmlns:lang="clr-namespace:LocoSwap.Language;assembly=LocoSwap.Language"
         mc:Ignorable="d"
         Title="{Binding Scenario.Name, Mode=OneWay, StringFormat={x:Static lang:Resources.edit_scenario_title}}"
-        Height="930"
-        Width="1340"
-        MinWidth="1200"
-        MinHeight="800"
-        Closed="Window_Closed"
-        KeyDown="Window_KeyDown">
+        Height="950"
+        Width="1420"
+        MinWidth="1280"
+        MinHeight="820"
+         Closed="Window_Closed"
+         KeyDown="Window_KeyDown">
     <Window.Resources>
         <converters:VehicleStatusToImageConverter x:Key="VehicleStatusToImageConverter"/>
         <converters:ConsistStatusToImageConverter x:Key="ConsistStatusToImageConverter"/>
@@ -22,13 +22,147 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
         <CollectionViewSource Source="{Binding AvailableVehicles}"
-                x:Key="AvailableVehiclesSource">
+                              x:Key="AvailableVehiclesSource">
             <CollectionViewSource.SortDescriptions>
                 <scm:SortDescription PropertyName="DisplayName"/>
             </CollectionViewSource.SortDescriptions>
         </CollectionViewSource>
+
+        <!-- ЕДИНЫЙ СТИЛЬ ДЛЯ ВСЕХ ОБЫЧНЫХ КНОПОК -->
+        <Style x:Key="UnifiedButtonStyle"
+               TargetType="{x:Type Button}">
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="1"/>
+            <Setter Property="Padding"
+                    Value="10,5"/>
+            <Setter Property="MinHeight"
+                    Value="28"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="Bd"
+                                        Property="Background"
+                                        Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="Bd"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+                                <Setter TargetName="Bd"
+                                        Property="Background"
+                                        Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+                                <Setter TargetName="Bd"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter TargetName="Bd"
+                                        Property="Background"
+                                        Value="{DynamicResource ControlFillColorDisabledBrush}"/>
+                                <Setter TargetName="Bd"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource TextFillColorDisabledBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- АКЦЕНТНЫЙ СТИЛЬ ДЛЯ ГЛАВНЫХ ДЕЙСТВИЙ (Сохранить / Заменить) -->
+        <Style x:Key="PrimaryButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource UnifiedButtonStyle}">
+            <Setter Property="Background"
+                    Value="#1F538D"/>
+            <Setter Property="BorderBrush"
+                    Value="#2E6CB3"/>
+            <Setter Property="Foreground"
+                    Value="#FFFFFF"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="#2766AD"/>
+                    <Setter Property="BorderBrush"
+                            Value="#4C8EDA"/>
+                </Trigger>
+                <Trigger Property="IsPressed"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="#173E6B"/>
+                </Trigger>
+                <Trigger Property="IsEnabled"
+                         Value="False">
+                    <Setter Property="Background"
+                            Value="#1B242E"/>
+                    <Setter Property="BorderBrush"
+                            Value="#2A313A"/>
+                    <Setter Property="Foreground"
+                            Value="#5C6773"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- СТИЛЬ ДЛЯ КНОПКИ УДАЛЕНИЯ -->
+        <Style x:Key="DangerButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource UnifiedButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="#5A2328"/>
+                    <Setter Property="BorderBrush"
+                            Value="#A83842"/>
+                    <Setter Property="Foreground"
+                            Value="#FFD6D9"/>
+                </Trigger>
+                <Trigger Property="IsPressed"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="#42181C"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Применяем единый стиль ко всем кнопкам окна по умолчанию -->
+        <Style TargetType="{x:Type Button}"
+               BasedOn="{StaticResource UnifiedButtonStyle}"/>
+
         <Style x:Key="LocoListBoxItemStyle"
-                TargetType="{x:Type ListBoxItem}">
+               TargetType="{x:Type ListBoxItem}">
             <Setter Property="HorizontalContentAlignment"
                     Value="Stretch"/>
             <Setter Property="VerticalContentAlignment"
@@ -38,7 +172,7 @@
             <Setter Property="Background"
                     Value="Transparent"/>
             <Setter Property="Foreground"
-                    Value="#E6EDF3"/>
+                    Value="{DynamicResource TextFillColorPrimaryBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -55,7 +189,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver"
-                                    Value="True">
+                                     Value="True">
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
                                         Value="#263445"/>
@@ -66,9 +200,9 @@
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsSelected"
-                                            Value="True"/>
+                                               Value="True"/>
                                     <Condition Property="Selector.IsSelectionActive"
-                                            Value="True"/>
+                                               Value="True"/>
                                 </MultiTrigger.Conditions>
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
@@ -80,9 +214,9 @@
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsSelected"
-                                            Value="True"/>
+                                               Value="True"/>
                                     <Condition Property="Selector.IsSelectionActive"
-                                            Value="False"/>
+                                               Value="False"/>
                                 </MultiTrigger.Conditions>
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
@@ -96,40 +230,45 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="LocoTreeViewItemStyle"
-                TargetType="{x:Type TreeViewItem}">
+               TargetType="{x:Type TreeViewItem}">
             <Setter Property="IsSelected"
                     Value="{Binding Path=IsSelected}"/>
             <Setter Property="Foreground"
-                    Value="#E6EDF3"/>
+                    Value="{DynamicResource TextFillColorPrimaryBrush}"/>
             <Setter Property="Padding"
                     Value="4,2"/>
             <Style.Resources>
                 <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"
-                        Color="#1F538D"/>
+                                 Color="#1F538D"/>
                 <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
-                        Color="#FFFFFF"/>
+                                 Color="#FFFFFF"/>
                 <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
-                        Color="#2A3B4C"/>
+                                 Color="#2A3B4C"/>
                 <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}"
-                        Color="#E6EDF3"/>
+                                 Color="#E6EDF3"/>
             </Style.Resources>
         </Style>
     </Window.Resources>
+
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="10"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="320"/>
                 <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
+
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -143,79 +282,77 @@
                 </Grid.ColumnDefinitions>
 
                 <Label Grid.Row="0"
-                        Grid.Column="0"
-                        Content="{x:Static lang:Resources.route}"
-                        VerticalAlignment="Center"
-                        Padding="0"/>
+                       Grid.Column="0"
+                       Content="{x:Static lang:Resources.route}"
+                       VerticalAlignment="Center"
+                       Padding="0"/>
                 <TextBox Grid.Row="0"
-                        Grid.Column="2"
-                        Text="{Binding Route.Name, Mode=OneWay}"
-                        IsReadOnly="True"
-                        Focusable="False"
-                        VerticalContentAlignment="Center"
-                        Padding="6,4"/>
+                         Grid.Column="2"
+                         Text="{Binding Route.Name, Mode=OneWay}"
+                         IsReadOnly="True"
+                         Focusable="False"
+                         VerticalContentAlignment="Center"
+                         Padding="6,4"/>
 
                 <Label Grid.Row="2"
-                        Grid.Column="0"
-                        Content="{x:Static lang:Resources.scenario}"
-                        VerticalAlignment="Center"
-                        Padding="0"/>
+                       Grid.Column="0"
+                       Content="{x:Static lang:Resources.scenario}"
+                       VerticalAlignment="Center"
+                       Padding="0"/>
                 <TextBox Grid.Row="2"
-                        Grid.Column="2"
-                        Text="{Binding Scenario.Name, Mode=OneWay}"
-                        IsReadOnly="True"
-                        Focusable="False"
-                        VerticalContentAlignment="Center"
-                        Padding="6,4"/>
+                         Grid.Column="2"
+                         Text="{Binding Scenario.Name, Mode=OneWay}"
+                         IsReadOnly="True"
+                         Focusable="False"
+                         VerticalContentAlignment="Center"
+                         Padding="6,4"/>
             </Grid>
 
             <Grid Grid.Column="2"
-                    Visibility="{Binding LoadingGridVisibility}"
-                    x:Name="LoadingGrid"
-                    VerticalAlignment="Center">
+                  Visibility="{Binding LoadingGridVisibility}"
+                  x:Name="LoadingGrid"
+                  VerticalAlignment="Center">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="4"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Label Grid.Row="0"
-                        Content="{Binding LoadingInformation}"
-                        HorizontalAlignment="Center"
-                        Padding="0"/>
+                       Content="{Binding LoadingInformation}"
+                       HorizontalAlignment="Center"
+                       Padding="0"/>
                 <ProgressBar Grid.Row="2"
-                        Value="{Binding LoadingProgress}"
-                        x:Name="LoadingProgressBar"
-                        Height="18"/>
+                             Value="{Binding LoadingProgress}"
+                             x:Name="LoadingProgressBar"
+                             Height="18"/>
             </Grid>
 
+            <!-- Кнопки управления окном (выровнены в аккуратную сетку) -->
             <Grid Grid.Column="4"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top">
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Center">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="6"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="190"/>
                     <ColumnDefinition Width="6"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="120"/>
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Row="0"
                         Grid.Column="0"
                         x:Name="PresetButton"
                         Content="{x:Static lang:Resources.replacement_rules}"
-                        MinWidth="150"
-                        Padding="10,4"
                         Click="PresetButton_Click"/>
                 <Button Grid.Row="0"
                         Grid.Column="2"
+                        Style="{StaticResource PrimaryButtonStyle}"
                         IsEnabled="{Binding SaveButtonEnabled}"
                         x:Name="SaveButton"
                         Content="{x:Static lang:Resources.save}"
-                        MinWidth="100"
-                        Padding="12,4"
                         Click="SaveButton_Click"/>
 
                 <Button Grid.Row="2"
@@ -223,104 +360,34 @@
                         IsEnabled="{Binding SaveButtonEnabled}"
                         x:Name="AllVehiclesListButton"
                         Content="{x:Static lang:Resources.all_vehicles}"
-                        Padding="10,4"
                         Click="AllVehiclesListButton_Click"/>
                 <Button Grid.Row="2"
                         Grid.Column="2"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center"
-                        Width="24"
-                        Height="24"
-                        Padding="0"
-                        Cursor="Hand"
+                        Width="32"
+                        HorizontalAlignment="Right"
+                        Content="?"
+                        FontWeight="Bold"
                         ToolTip="{x:Static lang:Resources.open_manual}"
-                        Click="OpenManual_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Background"
-                                    Value="Transparent"/>
-                            <Setter Property="BorderBrush"
-                                    Value="#3B4654"/>
-                            <Setter Property="BorderThickness"
-                                    Value="1"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bd"
-                                                Background="{TemplateBinding Background}"
-                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                CornerRadius="12">
-                                            <Grid HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center">
-                                                <Path x:Name="QuestionCurve"
-                                                      Stroke="#9AA5B1"
-                                                      StrokeThickness="1.7"
-                                                      StrokeStartLineCap="Round"
-                                                      StrokeEndLineCap="Round"
-                                                      Fill="Transparent"
-                                                      Data="M 4.5,5.2 C 4.5,3.4 5.9,2.3 7.6,2.3 C 9.3,2.3 10.6,3.4 10.6,4.9 C 10.6,6.1 9.8,6.8 8.7,7.4 C 7.9,7.8 7.5,8.3 7.5,9.3"/>
-                                                <Ellipse x:Name="QuestionDot"
-                                                         Width="2.2"
-                                                         Height="2.2"
-                                                         Fill="#9AA5B1"
-                                                         HorizontalAlignment="Left"
-                                                         VerticalAlignment="Top"
-                                                         Margin="6.4,11.4,0,0"/>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver"
-                                                    Value="True">
-                                                <Setter TargetName="Bd"
-                                                        Property="Background"
-                                                        Value="#1F3A56"/>
-                                                <Setter TargetName="Bd"
-                                                        Property="BorderBrush"
-                                                        Value="#4C8EDA"/>
-                                                <Setter TargetName="QuestionCurve"
-                                                        Property="Stroke"
-                                                        Value="#FFFFFF"/>
-                                                <Setter TargetName="QuestionDot"
-                                                        Property="Fill"
-                                                        Value="#FFFFFF"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed"
-                                                    Value="True">
-                                                <Setter TargetName="Bd"
-                                                        Property="Background"
-                                                        Value="#1F538D"/>
-                                                <Setter TargetName="QuestionCurve"
-                                                        Property="Stroke"
-                                                        Value="#FFFFFF"/>
-                                                <Setter TargetName="QuestionDot"
-                                                        Property="Fill"
-                                                        Value="#FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                        Click="OpenManual_Click"/>
             </Grid>
         </Grid>
 
+        <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*"
-                        MinWidth="260"/>
+                <ColumnDefinition Width="1*"
+                                  MinWidth="250"/>
                 <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="1.05*"
-                        MinWidth="260"/>
+                <ColumnDefinition Width="1*"
+                                  MinWidth="250"/>
                 <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="420"/>
                 <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="1.15*"
-                        MinWidth="290"/>
+                <ColumnDefinition Width="1.1*"
+                                  MinWidth="280"/>
             </Grid.ColumnDefinitions>
 
+            <!-- КОЛОНКА 1: Поезда в сценарии -->
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -328,21 +395,22 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0">
+                <Grid Grid.Row="0"
+                      MinHeight="28">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Label Grid.Column="0"
-                            Content="{x:Static lang:Resources.consists_in_scenario}"
-                            VerticalAlignment="Center"
-                            Padding="0"/>
+                           Content="{x:Static lang:Resources.consists_in_scenario}"
+                           VerticalAlignment="Center"
+                           Padding="0"/>
                     <Button Grid.Column="2"
-                            Content="{x:Static lang:Resources.apply_all_rules}"
-                            Padding="10,3">
+                            Content="{x:Static lang:Resources.apply_all_rules}">
                         <Button.Style>
-                            <Style TargetType="{x:Type Button}">
+                            <Style TargetType="{x:Type Button}"
+                                   BasedOn="{StaticResource UnifiedButtonStyle}">
                                 <Style.Triggers>
                                     <EventTrigger RoutedEvent="Click">
                                         <EventTrigger.Actions>
@@ -350,58 +418,51 @@
                                                 <Storyboard>
                                                     <BooleanAnimationUsingKeyFrames Storyboard.TargetProperty="ContextMenu.IsOpen">
                                                         <DiscreteBooleanKeyFrame KeyTime="0:0:0"
-                                                                Value="True"/>
+                                                                                 Value="True"/>
                                                     </BooleanAnimationUsingKeyFrames>
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </EventTrigger.Actions>
                                     </EventTrigger>
                                 </Style.Triggers>
-                                <Setter Property="ContextMenu">
-                                    <Setter.Value>
-                                        <ContextMenu>
-                                            <MenuItem/>
-                                            <MenuItem/>
-                                        </ContextMenu>
-                                    </Setter.Value>
-                                </Setter>
                             </Style>
                         </Button.Style>
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{x:Static lang:Resources.only_on_missing_stock}"
-                                        Click="ApplyAllRulesOnlyOnMissingStock_Click"/>
+                                          Click="ApplyAllRulesOnlyOnMissingStock_Click"/>
                                 <MenuItem Header="{x:Static lang:Resources.on_all_stock}"
-                                        Click="ApplyAllRulesOnAllStock_Click"/>
+                                          Click="ApplyAllRulesOnAllStock_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
                 </Grid>
 
                 <ListBox Grid.Row="2"
-                        x:Name="ConsistListBox"
-                        ItemsSource="{Binding Consists}"
-                        ItemContainerStyle="{StaticResource LocoListBoxItemStyle}"
-                        SelectionChanged="ConsistListBox_SelectionChanged">
+                         x:Name="ConsistListBox"
+                         ItemsSource="{Binding Consists}"
+                         ItemContainerStyle="{StaticResource LocoListBoxItemStyle}"
+                         SelectionChanged="ConsistListBox_SelectionChanged">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <Image Source="{Binding IsComplete, Converter={StaticResource ConsistStatusToImageConverter}}"
-                                        Width="8"
-                                        Height="8"/>
+                                       Width="8"
+                                       Height="8"/>
                                 <Image Visibility="{Binding IsPlayerConsist, Converter={StaticResource BoolToVis}}"
-                                        Source="/LocoSwap;component/Resources/Player.png"
-                                        Margin="5,0,0,0"
-                                        Width="8"
-                                        Height="8"/>
+                                       Source="/LocoSwap;component/Resources/Player.png"
+                                       Margin="5,0,0,0"
+                                       Width="8"
+                                       Height="8"/>
                                 <TextBlock Text="{Binding Name}"
-                                        Margin="6,0,0,0"/>
+                                           Margin="6,0,0,0"/>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
             </Grid>
 
+            <!-- КОЛОНКА 2: Подвижной состав в выбранном поезде -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -410,29 +471,29 @@
                 </Grid.RowDefinitions>
 
                 <Label Grid.Row="0"
-                        Content="{x:Static lang:Resources.vehicles_in_selected_consist}"
-                        VerticalAlignment="Center"
-                        Padding="0"
-                        MinHeight="24"/>
+                       Content="{x:Static lang:Resources.vehicles_in_selected_consist}"
+                       VerticalAlignment="Center"
+                       Padding="0"
+                       MinHeight="28"/>
 
                 <ListBox Grid.Row="2"
-                        ItemsSource="{Binding Vehicles}"
-                        x:Name="VehicleListBox"
-                        SelectionMode="Extended"
-                        ItemContainerStyle="{StaticResource LocoListBoxItemStyle}"
-                        SelectionChanged="VehicleListBox_SelectionChanged">
+                         ItemsSource="{Binding Vehicles}"
+                         x:Name="VehicleListBox"
+                         SelectionMode="Extended"
+                         ItemContainerStyle="{StaticResource LocoListBoxItemStyle}"
+                         SelectionChanged="VehicleListBox_SelectionChanged">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <Image Source="{Binding Exists, Converter={StaticResource VehicleStatusToImageConverter}}"
-                                        Width="8"
-                                        Height="8"/>
+                                       Width="8"
+                                       Height="8"/>
                                 <Image Source="/Resources/Coupling.png"
-                                        Visibility="{Binding IsInvolvedInConsistOperation, Converter={StaticResource BoolToVis}}"
-                                        Height="10"
-                                        Margin="5,0,0,0"/>
+                                       Visibility="{Binding IsInvolvedInConsistOperation, Converter={StaticResource BoolToVis}}"
+                                       Height="10"
+                                       Margin="5,0,0,0"/>
                                 <TextBlock ToolTip="{Binding PossibleSubstitutionDisplayName}"
-                                        Margin="6,0,0,0">
+                                           Margin="6,0,0,0">
                                     <TextBlock.Text>
                                         <MultiBinding StringFormat="{}{0} - {1}m">
                                             <Binding Path="DisplayName"/>
@@ -446,126 +507,130 @@
                 </ListBox>
             </Grid>
 
+            <!-- КОЛОНКА 3: ЦЕНТРАЛЬНАЯ ПАНЕЛЬ (Карточки ПС и действия) -->
             <Grid Grid.Column="4">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="6"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="8"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="6"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- 1. ЗАМЕНЯЕМЫЙ ПОДВИЖНОЙ СОСТАВ -->
                 <GroupBox Grid.Row="0"
-                        Header="{x:Static lang:Resources.vehicle_to_be_replaced}"
-                        Padding="8">
+                          Header="{x:Static lang:Resources.vehicle_to_be_replaced}"
+                          Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="6"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="4"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="4"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="8"/>
-                            <RowDefinition Height="96"/>
-                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="6"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="62"/>
+                            <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
                         <Label Grid.Row="0"
-                                Grid.Column="0"
-                                Content="{x:Static lang:Resources.name}"
-                                VerticalAlignment="Center"
-                                Padding="0"/>
+                               Grid.Column="0"
+                               Content="{x:Static lang:Resources.name}"
+                               VerticalAlignment="Center"
+                               Padding="0"/>
                         <TextBox Grid.Row="0"
-                                Grid.Column="2"
-                                Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=VehicleListBox}"
-                                IsReadOnly="True"
-                                Padding="5,3"/>
+                                 Grid.Column="2"
+                                 Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=VehicleListBox}"
+                                 IsReadOnly="True"
+                                 Padding="5,3"/>
 
                         <Label Grid.Row="2"
-                                Grid.Column="0"
-                                Content="{x:Static lang:Resources.number}"
-                                VerticalAlignment="Center"
-                                Padding="0"/>
-                        <TextBox Grid.Row="2"
-                                Grid.Column="2"
-                                Text="{Binding SelectedItem.Number, ElementName=VehicleListBox, Mode=OneWay}"
-                                IsReadOnly="True"
-                                Padding="5,3"/>
-
-                        <Grid Grid.Row="4"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="3">
-                            <Label Content="{x:Static lang:Resources.path}"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    Padding="0"/>
-                            <CheckBox Content="{x:Static lang:Resources.flipped}"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
+                               Grid.Column="0"
+                               Content="{x:Static lang:Resources.number}"
+                               VerticalAlignment="Center"
+                               Padding="0"/>
+                        <Grid Grid.Row="2"
+                              Grid.Column="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding SelectedItem.Number, ElementName=VehicleListBox, Mode=OneWay}"
+                                     IsReadOnly="True"
+                                     Padding="5,3"/>
+                            <CheckBox Grid.Column="2"
+                                      Content="{x:Static lang:Resources.flipped}"
+                                      VerticalAlignment="Center"
                                       IsChecked="{Binding SelectedItem.Flipped, Mode=OneWay, ElementName=VehicleListBox}"
-                                    IsEnabled="False"/>
+                                      IsEnabled="False"/>
                         </Grid>
 
-                        <TextBox Grid.Row="6"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="3"
-                                Height="40"
-                                TextWrapping="Wrap"
+                        <Label Grid.Row="4"
+                               Grid.Column="0"
+                               Content="{x:Static lang:Resources.path}"
+                               VerticalAlignment="Center"
+                               Padding="0"/>
+                        <TextBox Grid.Row="4"
+                                 Grid.Column="2"
                                  Text="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=VehicleListBox, StringFormat='\\Assets\\\{0\}'}"
+                                 ToolTip="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=VehicleListBox, StringFormat='\\Assets\\\{0\}'}"
                                  IsReadOnly="True"
-                                VerticalScrollBarVisibility="Auto"
-                                Padding="5,3"/>
+                                 Padding="5,3"/>
 
-                        <Grid Grid.Row="8"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="3">
+                        <Grid Grid.Row="6"
+                              Grid.Column="0"
+                              Grid.ColumnSpan="3">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Image Grid.Column="0"
-                                    Source="{Binding SelectedItem, Mode=OneWay, ElementName=VehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
-                                    Stretch="Uniform"/>
+                                   Source="{Binding SelectedItem, Mode=OneWay, ElementName=VehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
+                                   Stretch="Uniform"
+                                   MaxHeight="135"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1"
-                                    Width="125"
-                                    Margin="8,0,0,0"
-                                    TextWrapping="Wrap"
+                                       Width="120"
+                                       Margin="8,0,0,0"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
                                        Visibility="{Binding SelectedItem.IsInvolvedInConsistOperation, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed, ElementName=VehicleListBox}"
                                        Text="{x:Static lang:Resources.involved_in_consist_operation}"
                                        Foreground="#FF6B6B"
-                                    FontWeight="SemiBold"/>
+                                       FontWeight="SemiBold"/>
                         </Grid>
 
-                        <Grid Grid.Row="10"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="3">
+                        <Grid Grid.Row="8"
+                              Grid.Column="0"
+                              Grid.ColumnSpan="3">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Button Grid.Column="0"
                                     x:Name="ChangeNumberButton"
                                     Content="{x:Static lang:Resources.change_number}"
-                                    Padding="6,4"
                                     Click="ChangeNumberButton_Click">
                                 <Button.Style>
-                                    <Style TargetType="Button">
+                                    <Style TargetType="Button"
+                                           BasedOn="{StaticResource UnifiedButtonStyle}">
                                         <Setter Property="IsEnabled"
                                                 Value="False"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ElementName=VehicleListBox, Path=SelectedItems.Count}"
-                                                    Value="1">
+                                                         Value="1">
                                                 <Setter Property="IsEnabled"
-                                                        Value="true"/>
+                                                        Value="True"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -575,135 +640,155 @@
                                     x:Name="FlipButton"
                                     Content="{x:Static lang:Resources.flip}"
                                     IsEnabled="{Binding ElementName=VehicleListBox, Path=SelectedItems.Count}"
-                                    Padding="6,4"
                                     Click="FlipButton_Click"/>
                         </Grid>
                     </Grid>
                 </GroupBox>
 
-                <Grid Grid.Row="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="5"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="5"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="5"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="5"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Button Grid.Row="0"
-                            Grid.Column="0"
-                            x:Name="InsertBeforeButton"
-                            Content="{x:Static lang:Resources.insert_before}"
-                            Padding="6,4"
-                            Click="InsertBeforeButton_Click"/>
-                    <Button Grid.Row="0"
-                            Grid.Column="2"
-                            x:Name="InsertAfterButton"
-                            Content="{x:Static lang:Resources.insert_after}"
-                            Padding="6,4"
-                            Click="InsertAfterButton_Click"/>
-
-                    <Button Grid.Row="2"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="3"
-                            x:Name="RemoveButton"
-                            Content="{x:Static lang:Resources.remove}"
-                            Padding="6,4"
-                            Click="RemoveButton_Click"
-                            IsEnabled="{Binding ElementName=VehicleListBox, Path=SelectedItems.Count}"/>
-
-                    <Button Grid.Row="4"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="3"
-                            x:Name="ReplaceButton"
-                            Content="{x:Static lang:Resources.replace}"
-                            Padding="6,4"
-                            Click="ReplaceButton_Click"/>
-
-                    <Button Grid.Row="6"
-                            Grid.Column="0"
-                            x:Name="ReplaceIdenticalButton"
-                            Content="{x:Static lang:Resources.replace_identical}"
-                            Padding="6,4"
-                            Click="ReplaceIdenticalButton_Click"/>
-                    <CheckBox Grid.Row="6"
-                            Grid.Column="2"
-                            x:Name="AddAsRule"
-                            Content="{x:Static lang:Resources.and_add_as_rule}"
-                            VerticalAlignment="Center"
-                            IsChecked="True"/>
-
-                    <Button Grid.Row="8"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="3"
-                            x:Name="AddToRulesButton"
-                            Content="{x:Static lang:Resources.add_to_rules}"
-                            Padding="6,4"
-                            Click="AddToRulesButton_Click"/>
-                </Grid>
-
-                <GroupBox Grid.Row="4"
-                        Header="{x:Static lang:Resources.new_vehicle_selected}"
+                <!-- 2. СГРУППИРОВАННЫЙ БЛОК ДЕЙСТВИЙ -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
                         Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    x:Name="InsertBeforeButton"
+                                    Content="{x:Static lang:Resources.insert_before}"
+                                    Click="InsertBeforeButton_Click"/>
+                            <Button Grid.Column="2"
+                                    x:Name="InsertAfterButton"
+                                    Content="{x:Static lang:Resources.insert_after}"
+                                    Click="InsertAfterButton_Click"/>
+                            <Button Grid.Column="4"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    x:Name="RemoveButton"
+                                    Content="{x:Static lang:Resources.remove}"
+                                    Click="RemoveButton_Click"
+                                    IsEnabled="{Binding ElementName=VehicleListBox, Path=SelectedItems.Count}"/>
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    x:Name="ReplaceButton"
+                                    Content="{x:Static lang:Resources.replace}"
+                                    Click="ReplaceButton_Click"/>
+                            <Button Grid.Column="2"
+                                    x:Name="ReplaceIdenticalButton"
+                                    Content="{x:Static lang:Resources.replace_identical}"
+                                    Click="ReplaceIdenticalButton_Click"/>
+                        </Grid>
+
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    x:Name="AddToRulesButton"
+                                    Content="{x:Static lang:Resources.add_to_rules}"
+                                    Click="AddToRulesButton_Click"/>
+                            <CheckBox Grid.Column="2"
+                                      x:Name="AddAsRule"
+                                      Content="{x:Static lang:Resources.and_add_as_rule}"
+                                      VerticalAlignment="Center"
+                                      HorizontalAlignment="Left"
+                                      IsChecked="True"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- 3. НОВЫЙ ПОДВИЖНОЙ СОСТАВ -->
+                <GroupBox Grid.Row="4"
+                          Header="{x:Static lang:Resources.new_vehicle_selected}"
+                          Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="4"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="6"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="4"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="8"/>
                             <RowDefinition Height="*"/>
-                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="6"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="62"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
                         <Label Grid.Row="0"
-                                Content="{x:Static lang:Resources.name}"
-                                Padding="0"/>
-                        <TextBox Grid.Row="2"
-                                Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=AvailableVehicleListBox}"
-                                IsReadOnly="True"
-                                Padding="5,3"/>
-
-                        <Label Grid.Row="4"
-                                Content="{x:Static lang:Resources.path}"
-                                Padding="0"/>
-                        <TextBox Grid.Row="6"
-                                Height="38"
-                                TextWrapping="Wrap"
-                                 Text="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=AvailableVehicleListBox, StringFormat='\\Assets\\\{0\}'}"
+                               Grid.Column="0"
+                               Content="{x:Static lang:Resources.name}"
+                               VerticalAlignment="Center"
+                               Padding="0"/>
+                        <TextBox Grid.Row="0"
+                                 Grid.Column="2"
+                                 Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=AvailableVehicleListBox}"
                                  IsReadOnly="True"
-                                VerticalScrollBarVisibility="Auto"
-                                Padding="5,3"/>
+                                 Padding="5,3"/>
 
-                        <Image Grid.Row="8"
-                                Source="{Binding SelectedItem, Mode=OneWay, ElementName=AvailableVehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
-                                Stretch="Uniform"/>
+                        <Label Grid.Row="2"
+                               Grid.Column="0"
+                               Content="{x:Static lang:Resources.path}"
+                               VerticalAlignment="Center"
+                               Padding="0"/>
+                        <TextBox Grid.Row="2"
+                                 Grid.Column="2"
+                                 Text="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=AvailableVehicleListBox, StringFormat='\\Assets\\\{0\}'}"
+                                 ToolTip="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=AvailableVehicleListBox, StringFormat='\\Assets\\\{0\}'}"
+                                 IsReadOnly="True"
+                                 Padding="5,3"/>
 
-                        <Button Grid.Row="10"
+                        <Image Grid.Row="4"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
+                               Source="{Binding SelectedItem, Mode=OneWay, ElementName=AvailableVehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
+                               Stretch="Uniform"
+                               MaxHeight="135"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+
+                        <Button Grid.Row="6"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
                                 x:Name="AvailableVehicleNumberListButton"
                                 Content="{x:Static lang:Resources.numbering_list}"
                                 IsEnabled="{Binding ElementName=AvailableVehicleListBox, Path=SelectedItems.Count}"
-                                HorizontalAlignment="Left"
-                                MinWidth="140"
-                                Padding="8,4"
                                 Click="AvailableVehicleNumberListButton_Click"/>
                     </Grid>
                 </GroupBox>
             </Grid>
 
+            <!-- КОЛОНКА 4: Чем заменить -->
             <Grid Grid.Column="6">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -718,16 +803,16 @@
                 </Grid.RowDefinitions>
 
                 <Label Grid.Row="0"
-                        Content="{x:Static lang:Resources.replace_with}"
-                        VerticalAlignment="Center"
-                        Padding="0"
-                        MinHeight="24"/>
+                       Content="{x:Static lang:Resources.replace_with}"
+                       VerticalAlignment="Center"
+                       Padding="0"
+                       MinHeight="28"/>
 
                 <TreeView Grid.Row="2"
-                        x:Name="DirectoryTree"
-                        ItemsSource="{Binding Directories}"
-                        ItemContainerStyle="{StaticResource LocoTreeViewItemStyle}"
-                        TreeViewItem.Expanded="TreeView_Expanded">
+                          x:Name="DirectoryTree"
+                          ItemsSource="{Binding Directories}"
+                          ItemContainerStyle="{StaticResource LocoTreeViewItemStyle}"
+                          TreeViewItem.Expanded="TreeView_Expanded">
                     <TreeView.ItemTemplate>
                         <HierarchicalDataTemplate ItemsSource="{Binding SubDirectories}">
                             <TextBlock Text="{Binding Name}"/>
@@ -735,115 +820,61 @@
                     </TreeView.ItemTemplate>
                 </TreeView>
 
-                <WrapPanel Grid.Row="4"
-                        Orientation="Horizontal">
-                    <Button x:Name="ScanButton"
+                <!-- Кнопки сканирования растянуты на всю ширину колонки в едином стиле -->
+                <Grid Grid.Row="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            x:Name="ScanButton"
                             IsEnabled="{Binding VehicleScanInProgress, Converter={StaticResource InverseBooleanConverter}}"
                             Content="{x:Static lang:Resources.look_up_vehicles}"
-                            Padding="10,4"
-                            Margin="0,0,6,0"
                             Click="ScanButton_Click"/>
-                    <Button x:Name="ClearButton"
+                    <Button Grid.Column="2"
+                            x:Name="ClearButton"
                             Content="{x:Static lang:Resources.clear_vehicles}"
                             IsEnabled="{Binding ElementName=AvailableVehicleListBox, Path=Items.Count}"
-                            Padding="10,4"
-                            Margin="0,0,6,0"
+                            MinWidth="90"
                             Click="AvailableVehiclesClearButton_Click"/>
-                    <Button Visibility="{Binding VehicleScanInProgress, Converter={StaticResource BoolToVis}}"
+                    <Button Grid.Column="3"
+                            Visibility="{Binding VehicleScanInProgress, Converter={StaticResource BoolToVis}}"
                             x:Name="CancelScanningButton"
                             Content="{x:Static lang:Resources.cancel}"
-                            Padding="10,4"
+                            Margin="6,0,0,0"
                             Click="CancelScanningButton_Click"/>
-                </WrapPanel>
+                </Grid>
 
                 <Grid Grid.Row="6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="4"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="28"/>
                     </Grid.ColumnDefinitions>
 
                     <Label Grid.Column="0"
-                            Content="{x:Static lang:Resources.filter}"
-                            VerticalAlignment="Center"
-                            Padding="0"/>
+                           Content="{x:Static lang:Resources.filter}"
+                           VerticalAlignment="Center"
+                           Padding="0"/>
                     <TextBox Grid.Column="2"
-                            Name="AvailableVehicleFilterTextbox"
-                            TextChanged="AvailableVehiclesFilter_TextChanged"
-                            VerticalContentAlignment="Center"
-                            Padding="5,3"/>
+                             Name="AvailableVehicleFilterTextbox"
+                             TextChanged="AvailableVehiclesFilter_TextChanged"
+                             VerticalContentAlignment="Center"
+                             Padding="5,3"/>
                     <Button Grid.Column="4"
-                            Width="22"
-                            Height="22"
+                            Content="✕"
                             Padding="0"
-                            Cursor="Hand"
-                            Click="EmptyAvailableVehicleFilter_Click">
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Setter Property="Background"
-                                        Value="Transparent"/>
-                                <Setter Property="BorderBrush"
-                                        Value="Transparent"/>
-                                <Setter Property="BorderThickness"
-                                        Value="0"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="Bd"
-                                                    Background="{TemplateBinding Background}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                    CornerRadius="3">
-                                                <Path x:Name="IconPath"
-                                                      Width="10"
-                                                      Height="10"
-                                                      Stretch="Uniform"
-                                                      Stroke="#9AA5B1"
-                                                      StrokeThickness="1.7"
-                                                      StrokeStartLineCap="Round"
-                                                      StrokeEndLineCap="Round"
-                                                      Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver"
-                                                        Value="True">
-                                                    <Setter TargetName="Bd"
-                                                            Property="Background"
-                                                            Value="#3A2429"/>
-                                                    <Setter TargetName="IconPath"
-                                                            Property="Stroke"
-                                                            Value="#FF6B7A"/>
-                                                </Trigger>
-                                                <Trigger Property="IsPressed"
-                                                        Value="True">
-                                                    <Setter TargetName="Bd"
-                                                            Property="Background"
-                                                            Value="#4D2A32"/>
-                                                    <Setter TargetName="IconPath"
-                                                            Property="Stroke"
-                                                            Value="#FFFFFF"/>
-                                                </Trigger>
-                                                <Trigger Property="IsEnabled"
-                                                        Value="False">
-                                                    <Setter TargetName="IconPath"
-                                                            Property="Stroke"
-                                                            Value="#555E68"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                            Click="EmptyAvailableVehicleFilter_Click"/>
                 </Grid>
 
                 <ListBox Grid.Row="8"
-                        x:Name="AvailableVehicleListBox"
-                        ItemsSource="{Binding Source={StaticResource AvailableVehiclesSource}}"
-                        ItemContainerStyle="{StaticResource LocoListBoxItemStyle}">
+                         x:Name="AvailableVehicleListBox"
+                         ItemsSource="{Binding Source={StaticResource AvailableVehiclesSource}}"
+                         ItemContainerStyle="{StaticResource LocoListBoxItemStyle}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock>
