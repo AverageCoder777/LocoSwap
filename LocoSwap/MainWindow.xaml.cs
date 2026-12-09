@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
@@ -23,6 +24,10 @@ namespace LocoSwap
     public partial class MainWindow : Window
     {
         private bool _isClosing;
+        private GridViewColumn _routeSortColumn;
+        private ListSortDirection? _routeSortDirection;
+        private GridViewColumn _scenarioSortColumn;
+        private ListSortDirection? _scenarioSortDirection;
         public ObservableCollection<Route> Routes { get; } = new ObservableCollection<Route>();
         public ObservableCollection<Scenario> Scenarios { get; } = new ObservableCollection<Scenario>();
         public string WindowTitle { get; set; } = "LocoSwap";
@@ -108,6 +113,51 @@ namespace LocoSwap
             // Add filter to ScenarioList
             CollectionView ScenarioListview = (CollectionView)CollectionViewSource.GetDefaultView(ScenarioList.ItemsSource);
             ScenarioListview.Filter = ScenarioFilter;
+        }
+
+        private void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource is not GridViewColumnHeader header) return;
+            var column = header.Column;
+            if (column == null) return;
+
+            var listView = sender as ListView;
+            if (listView == null) return;
+
+            string propertyName = null;
+            if (column.DisplayMemberBinding is Binding binding)
+            {
+                propertyName = (binding.Path as PropertyPath)?.Path;
+            }
+            else
+            {
+                if (listView == RouteList) propertyName = "IsFavorite";
+                else if (listView == ScenarioList) propertyName = "ScenarioVehiclesExist";
+            }
+
+            if (string.IsNullOrEmpty(propertyName)) return;
+
+            CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(listView.ItemsSource);
+            if (view == null) return;
+
+            bool isRoute = listView == RouteList;
+            ref GridViewColumn currentColumn = ref (isRoute ? ref _routeSortColumn : ref _scenarioSortColumn);
+            ref ListSortDirection? currentDirection = ref (isRoute ? ref _routeSortDirection : ref _scenarioSortDirection);
+
+            if (currentColumn != column)
+            {
+                currentColumn = column;
+                currentDirection = ListSortDirection.Ascending;
+            }
+            else
+            {
+                currentDirection = currentDirection == ListSortDirection.Ascending
+                    ? ListSortDirection.Descending
+                    : ListSortDirection.Ascending;
+            }
+
+            view.SortDescriptions.Clear();
+            view.SortDescriptions.Add(new SortDescription(propertyName, currentDirection.Value));
         }
 
         private void Route_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
