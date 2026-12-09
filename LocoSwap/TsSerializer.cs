@@ -2,6 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 using Serilog;
@@ -36,9 +38,20 @@ namespace LocoSwap
             return XmlDocumentLoader.Load(BinToXml(binPath));
         }
 
+        public static async Task<XDocument> LoadAsync(string binPath, CancellationToken cancellationToken = default)
+        {
+            string xmlPath = await BinToXmlAsync(binPath, cancellationToken);
+            return XmlDocumentLoader.Load(xmlPath);
+        }
+
         public static string BinToXml(string binPath)
         {
-            FileInfo binInfo = new FileInfo(binPath);
+            return BinToXmlAsync(binPath).GetAwaiter().GetResult();
+        }
+
+        public static async Task<string> BinToXmlAsync(string binPath, CancellationToken cancellationToken = default)
+        {
+            FileInfo binInfo = new(binPath);
             string baseName = Path.GetFileNameWithoutExtension(binInfo.Name);
             string tempName = string.Format("{0}-{1}.bin", baseName, Random.Shared.Next(10000, 99999));
 
@@ -61,16 +74,30 @@ namespace LocoSwap
             }
 
             using Process serz = InvokeSerz(tempBinPath);
-            var stdoutTask = serz.StandardOutput.ReadToEndAsync();
-            var stderrTask = serz.StandardError.ReadToEndAsync();
-            if (!serz.WaitForExit(60000))
+            var stdoutTask = serz.StandardOutput.ReadToEndAsync(cancellationToken);
+            var stderrTask = serz.StandardError.ReadToEndAsync(cancellationToken);
+
+            try
+            {
+                var exitTask = serz.WaitForExitAsync(cancellationToken);
+                var delayTask = Task.Delay(60000, cancellationToken);
+                var winner = await Task.WhenAny(exitTask, delayTask).ConfigureAwait(false);
+                if (winner == delayTask)
+                {
+                    try { serz.Kill(true); } catch { }
+                    throw new TimeoutException($"serz timed out for {binPath}");
+                }
+                cancellationToken.ThrowIfCancellationRequested();
+                await exitTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
             {
                 try { serz.Kill(true); } catch { }
-                try { serz.WaitForExit(5000); } catch { }
-                throw new TimeoutException($"serz timed out");
+                throw;
             }
-            string stdout = stdoutTask.GetAwaiter().GetResult();
-            string stderr = stderrTask.GetAwaiter().GetResult();
+
+            string stdout = await stdoutTask.ConfigureAwait(false);
+            string stderr = await stderrTask.ConfigureAwait(false);
             int exitCode = serz.ExitCode;
             if (exitCode != 0)
             {
@@ -89,7 +116,7 @@ namespace LocoSwap
             Utilities.RemoveFile(xmlPath);
             Utilities.RemoveFile(path);
 
-            XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+            XmlWriterSettings xmlWriterSettings = new()
             {
                 Indent = true,
                 IndentChars = "\t",
@@ -97,7 +124,7 @@ namespace LocoSwap
                 NewLineHandling = NewLineHandling.None
             };
 
-            using FileStream stream = new FileStream(xmlPath, FileMode.Create);
+            using FileStream stream = new(xmlPath, FileMode.Create);
             using (XmlWriter writer = XmlWriter.Create(stream, xmlWriterSettings))
             {
                 document.Save(writer);

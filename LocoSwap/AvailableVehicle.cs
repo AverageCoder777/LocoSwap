@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Linq;
 using Serilog;
@@ -43,7 +45,21 @@ namespace LocoSwap
             set => SetProperty(ref _nameLocalisedString, value);
         }
 
+        public AvailableVehicle() { }
+
         public AvailableVehicle(string binPath, bool acceptReskin = true)
+        {
+            InitializeAsync(binPath, acceptReskin, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        public static async Task<AvailableVehicle> CreateAsync(string binPath, bool acceptReskin = true, CancellationToken cancellationToken = default)
+        {
+            var vehicle = new AvailableVehicle();
+            await vehicle.InitializeAsync(binPath, acceptReskin, cancellationToken);
+            return vehicle;
+        }
+
+        private async Task InitializeAsync(string binPath, bool acceptReskin, CancellationToken cancellationToken)
         {
             string[] binPathComponents = binPath.Split('\\');
             Provider = binPathComponents[0];
@@ -94,7 +110,7 @@ namespace LocoSwap
             XDocument document;
             try
             {
-                document = TsSerializer.Load(actualBinPath);
+                document = await TsSerializer.LoadAsync(actualBinPath, cancellationToken);
             }
             catch (Exception e)
             {
@@ -153,7 +169,7 @@ namespace LocoSwap
                 string mainVehicleBinPath = Path.ChangeExtension(XmlPath, "bin");
                 try
                 {
-                    AvailableVehicle mainVehicle = new AvailableVehicle(mainVehicleBinPath, false);
+                    AvailableVehicle mainVehicle = await AvailableVehicle.CreateAsync(mainVehicleBinPath, false, cancellationToken);
                     Type = mainVehicle.Type;
                     EntityCount = mainVehicle.EntityCount;
                     CargoComponents = mainVehicle.CargoComponents;

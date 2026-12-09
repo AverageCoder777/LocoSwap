@@ -12,7 +12,9 @@ namespace LocoSwap
 {
     public static class Utilities
     {
-        private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
+        private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
+        private static readonly string[] sourceArray = ["LocoSwap_manual.pdf", "LocoSwap_manual.docx"];
+
         public static IEnumerable<string> EnumerateFilesRecursive(string root, string pattern)
         {
             var result = new List<string>();
@@ -82,7 +84,7 @@ namespace LocoSwap
         }
         public static string GetSerzPath()
         {
-            return Path.Combine(Properties.Settings.Default.TsPath, "serz.exe");
+            return Path.Combine(Settings.Default.TsPath, "serz.exe");
         }
         public static void RemoveFile(string path)
         {
@@ -236,8 +238,7 @@ namespace LocoSwap
         {
             private static int seed;
 
-            private static ThreadLocal<Random> threadLocal = new ThreadLocal<Random>
-                (() => new Random(Interlocked.Increment(ref seed)));
+            private static readonly ThreadLocal<Random> threadLocal = new(() => new Random(Interlocked.Increment(ref seed)));
 
             static StaticRandom()
             {
@@ -250,8 +251,7 @@ namespace LocoSwap
         public static void OpenManual()
         {
             var baseDir = AppContext.BaseDirectory;
-            string manualFileName = new[] { "LocoSwap_manual.pdf", "LocoSwap_manual.docx" }
-                .Select(f => Path.Combine(baseDir, f))
+            string manualFileName = sourceArray.Select(f => Path.Combine(baseDir, f))
                 .FirstOrDefault(File.Exists);
 
             if (manualFileName == null)

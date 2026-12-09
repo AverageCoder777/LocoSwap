@@ -242,17 +242,13 @@ namespace LocoSwap
 
         public static string GetXml(VehicleType type)
         {
-            switch (type)
+            return type switch
             {
-                case VehicleType.Engine:
-                    return EngineXml;
-                case VehicleType.Wagon:
-                    return WagonXml;
-                case VehicleType.Tender:
-                    return TenderXml;
-                default:
-                    throw new Exception("Unknown vehicle type.");
-            }
+                VehicleType.Engine => EngineXml,
+                VehicleType.Wagon => WagonXml,
+                VehicleType.Tender => TenderXml,
+                _ => throw new Exception("Unknown vehicle type."),
+            };
         }
     }
 }

@@ -5,8 +5,6 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Text.RegularExpressions;
-using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using Serilog;
 
@@ -69,7 +67,7 @@ namespace LocoSwap
                     componentsList.RemoveAt(componentsList.Count - 1);
                     componentsList.Add("LocoInformation");
                     componentsList.Add("image.png");
-                    var imageEntry = zipFile.Entries.Where(entry => entry.FullName == string.Join("/", componentsList)).FirstOrDefault();
+                    var imageEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == string.Join("/", componentsList));
                     if (imageEntry == null)
                     {
                         _vehicleImageTable[xmlPath] = "/LocoSwap;component/Resources/PreviewNotAvailable.png";
@@ -106,7 +104,7 @@ namespace LocoSwap
             var binPath = Path.ChangeExtension(vehicle.XmlPath, "bin");
             try
             {
-                AvailableVehicle actualVehicle = new AvailableVehicle(binPath);
+                AvailableVehicle actualVehicle = new(binPath);
                 _vehicleDisplayNameTable[vehicle.XmlPath] = actualVehicle.DisplayName;
             }
             catch (Exception)
@@ -136,7 +134,7 @@ namespace LocoSwap
                     {
                         using (var zipFile = ZipFile.OpenRead(ap))
                         {
-                            var dcsvEntry = zipFile.Entries.Where(entry => entry.FullName == string.Join("/", components.Skip(2)) + ".dcsv").FirstOrDefault();
+                            var dcsvEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == string.Join("/", components.Skip(2)) + ".dcsv");
                             if (dcsvEntry == null) continue;
                             dcsvPath = Path.Combine(Utilities.GetTempDir(), Path.GetFileName(dcsvPath));
                             Utilities.RemoveFile(dcsvPath);
@@ -152,7 +150,7 @@ namespace LocoSwap
                 }
                 if (!found) throw new Exception("Numbering list not found");
             }
-            List<string> list = new List<string>();
+            List<string> list = [];
             XDocument dcsv = XmlDocumentLoader.Load(dcsvPath);
             IEnumerable<XElement> cCSVItems = dcsv.Descendants("cCSVItem");
             foreach (XElement cCSVItem in cCSVItems)
@@ -166,7 +164,7 @@ namespace LocoSwap
 
         public static VehicleAvailibilityResult IsVehicleAvailable(Vehicle vehicle)
         {
-            VehicleAvailibilityResult ret = new VehicleAvailibilityResult
+            VehicleAvailibilityResult ret = new()
             {
                 Available = false,
                 InApFile = false,
@@ -175,8 +173,7 @@ namespace LocoSwap
             };
             if (vehicle.IsReskin)
             {
-                // We should determine if the reskin itself exists first
-                Vehicle reskinAsVehicle = new Vehicle(vehicle.ReskinProvider, vehicle.ReskinProduct, vehicle.ReskinBlueprintId, "Reskin", 0);
+                Vehicle reskinAsVehicle = new(vehicle.ReskinProvider, vehicle.ReskinProduct, vehicle.ReskinBlueprintId, "Reskin", 0);
                 Log.Debug("IsVehicleAvailable: check for reskin {0}", reskinAsVehicle.XmlPath);
                 VehicleAvailibilityResult reskinAvailability = IsVehicleAvailable(reskinAsVehicle);
                 if (!reskinAvailability.Available)

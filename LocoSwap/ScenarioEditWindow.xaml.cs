@@ -339,29 +339,25 @@ namespace LocoSwap
             ViewModel.LoadingProgress = 0;
             ViewModel.AvailableVehicles.Clear();
 
+            // Disable sorting while scanning; re-enable and refresh once at the end.
+            CollectionViewSource availableVehiclesSource = null;
+            try
+            {
+                availableVehiclesSource = (CollectionViewSource)Resources["AvailableVehiclesSource"];
+                availableVehiclesSource.SortDescriptions.Clear();
+            }
+            catch { }
+
             List<string> files;
             List<string> apFiles;
-            try
-            {
-                files = Utilities.EnumerateFilesRecursive(path, "*.bin").ToList();
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Failed to enumerate .bin files under {0}", path);
-                files = new List<string>();
-            }
-            try
-            {
-                apFiles = Utilities.EnumerateFilesRecursive(path, "*.ap").ToList();
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Failed to enumerate .ap files under {0}", path);
-                apFiles = new List<string>();
-            }
+            try { files = Utilities.EnumerateFilesRecursive(path, "*.bin").ToList(); }
+            catch (Exception ex) { Log.Error(ex, "Failed to enumerate .bin files under {0}", path); files = new List<string>(); }
+            try { apFiles = Utilities.EnumerateFilesRecursive(path, "*.ap").ToList(); }
+            catch (Exception ex) { Log.Error(ex, "Failed to enumerate .ap files under {0}", path); apFiles = new List<string>(); }
 
             var foundVehicles = new ConcurrentQueue<AvailableVehicle>();
             bool abort = false;
+            int dop = Math.Max(1, Math.Min(8, Environment.ProcessorCount));
 
             // --- Phase 1: scan loose .bin files ---
             if (!abort && !token.IsCancellationRequested && !_isClosing)
@@ -371,37 +367,37 @@ namespace LocoSwap
                 try
                 {
                     progress.Report(0);
-                    var options = new ParallelOptions
+                    using (var semaphore = new SemaphoreSlim(dop))
                     {
-                        CancellationToken = token,
-                        MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount))
-                    };
-                    await Task.Run(() =>
-                    {
-                        Parallel.ForEach(files.Select((value, i) => (value, i)), options, item =>
+                        var tasks = files.Select(async (fullBin, index) =>
                         {
-                            if (token.IsCancellationRequested) return;
-
-                            var fullBin = item.value;
-                            var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "");
-                            var index = item.i;
+                            await semaphore.WaitAsync(token);
                             try
                             {
-                                Log.Debug("Try: {0}", binPath);
-                                var vehicle = new AvailableVehicle(binPath);
-                                foundVehicles.Enqueue(vehicle);
-                                Log.Debug("Found: {0}", vehicle.Name);
+                                if (token.IsCancellationRequested) return;
+                                var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                                try
+                                {
+                                    Log.Debug("Try: {0}", binPath);
+                                    var vehicle = await AvailableVehicle.CreateAsync(binPath, true, token);
+                                    foundVehicles.Enqueue(vehicle);
+                                    Log.Debug("Found: {0}", vehicle.Name);
+                                }
+                                catch (Exception e)
+                                {
+                                    Log.Debug(e, "Failed to load vehicle from {0}", binPath);
+                                }
+
+                                progress.Report((int)Math.Ceiling((float)(index + 1) / Math.Max(1, files.Count) * 100));
                             }
-                            catch (Exception e)
+                            finally
                             {
-                                Log.Debug(e, "Failed to load vehicle from {0}", binPath);
+                                semaphore.Release();
                             }
+                        }).ToArray();
 
-                            progress.Report((int)Math.Ceiling((float)(index + 1) / Math.Max(1, files.Count) * 100));
-                            if (token.IsCancellationRequested) throw new OperationCanceledException(token);
-                        });
-                    }, token);
-
+                        await Task.WhenAll(tasks);
+                    }
                     var endDateTime = DateTime.Now;
                     Log.Debug(".bin scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
                 }
@@ -416,17 +412,13 @@ namespace LocoSwap
                     abort = true;
                 }
 
-                // Flush collected vehicles to the UI thread in one batch.
                 if (foundVehicles.Count > 0 && !_isClosing)
                 {
                     var batch = new List<AvailableVehicle>();
                     while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
                     if (batch.Count > 0)
                     {
-                        SafeDispatcherInvoke(() =>
-                        {
-                            foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
-                        });
+                        SafeDispatcherInvoke(() => { foreach (var v in batch) ViewModel.AvailableVehicles.Add(v); });
                     }
                 }
             }
@@ -439,7 +431,7 @@ namespace LocoSwap
                 var startDateTime = DateTime.Now;
                 try
                 {
-                    await Task.Run(() =>
+                    using (var semaphore = new SemaphoreSlim(dop))
                     {
                         foreach (var item in apFiles.Select((value, i) => (value, i)))
                         {
@@ -455,7 +447,6 @@ namespace LocoSwap
                                     binEntries = zipFile.Entries.Where(entry =>
                                         entry.FullName.ToLowerInvariant().StartsWith("railvehicles/") &&
                                         entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
-
                                     if (!binEntries.Any())
                                     {
                                         binEntries = zipFile.Entries.Where(entry =>
@@ -478,52 +469,49 @@ namespace LocoSwap
                             var binCount = Math.Max(1, binEntries.Count);
                             Log.Debug("There are {0} bin entries", binEntries.Count);
 
-                            var options = new ParallelOptions
+                            var entryTasks = binEntries.Select(async (binEntry, i) =>
                             {
-                                CancellationToken = token,
-                                MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount))
-                            };
-                            Parallel.ForEach(binEntries.Select((value, i) => (value, i)), options, binItem =>
-                            {
-                                if (token.IsCancellationRequested) return;
-
-                                var binEntry = binItem.value;
-                                var binPath = Path.Combine(basePath, binEntry.FullName.Replace('/', '\\'));
+                                await semaphore.WaitAsync(token);
                                 try
                                 {
-                                    Log.Debug("Try {0}", binPath);
-                                    var vehicle = new AvailableVehicle(binPath);
-                                    foundVehicles.Enqueue(vehicle);
+                                    if (token.IsCancellationRequested) return;
+                                    var binPath = Path.Combine(basePath, binEntry.FullName.Replace('/', '\\'));
+                                    try
+                                    {
+                                        Log.Debug("Try {0}", binPath);
+                                        var vehicle = await AvailableVehicle.CreateAsync(binPath, true, token);
+                                        foundVehicles.Enqueue(vehicle);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        Log.Debug(ex, "Failed to load vehicle from {0}", binPath);
+                                    }
+
+                                    var baseProgress = (int)Math.Ceiling((float)item.i / Math.Max(1, apFiles.Count) * 100);
+                                    var ownProgress = (int)Math.Ceiling((float)i / binCount * 100 / Math.Max(1, apFiles.Count));
+                                    progress.Report(Math.Min(100, baseProgress + ownProgress));
                                 }
-                                catch (Exception ex)
+                                finally
                                 {
-                                    Log.Debug(ex, "Failed to load vehicle from {0}", binPath);
+                                    semaphore.Release();
                                 }
+                            }).ToArray();
 
-                                var baseProgress = (int)Math.Ceiling((float)item.i / Math.Max(1, apFiles.Count) * 100);
-                                var ownProgress = (int)Math.Ceiling((float)binItem.i / binCount * 100 / Math.Max(1, apFiles.Count));
-                                progress.Report(Math.Min(100, baseProgress + ownProgress));
-                                if (token.IsCancellationRequested) throw new OperationCanceledException(token);
-                            });
+                            await Task.WhenAll(entryTasks);
 
-                            // Flush per archive to keep UI responsive.
                             if (foundVehicles.Count > 0 && !_isClosing)
                             {
                                 var batch = new List<AvailableVehicle>();
                                 while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
                                 if (batch.Count > 0)
                                 {
-                                    SafeDispatcherInvoke(() =>
-                                    {
-                                        foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
-                                    });
+                                    SafeDispatcherInvoke(() => { foreach (var v in batch) ViewModel.AvailableVehicles.Add(v); });
                                 }
                             }
 
                             token.ThrowIfCancellationRequested();
                         }
-                    }, token);
-
+                    }
                     var endDateTime = DateTime.Now;
                     Log.Debug(".ap scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
                 }
@@ -539,17 +527,13 @@ namespace LocoSwap
                 }
             }
 
-            // Flush any remaining collected vehicles.
             if (foundVehicles.Count > 0 && !_isClosing)
             {
                 var batch = new List<AvailableVehicle>();
                 while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
                 if (batch.Count > 0)
                 {
-                    SafeDispatcherInvoke(() =>
-                    {
-                        foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
-                    });
+                    SafeDispatcherInvoke(() => { foreach (var v in batch) ViewModel.AvailableVehicles.Add(v); });
                 }
             }
 
@@ -566,17 +550,25 @@ namespace LocoSwap
             }
             catch { }
 
-            // Add filter to AvailableVehicleList
+            // Re-enable sorting and refresh the view once.
             try
             {
-                if (!_isClosing)
+                if (availableVehiclesSource != null)
                 {
-                    SafeDispatcherInvoke(() =>
-                    {
-                        CollectionView AvailableVehicleListview = (CollectionView)CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource);
-                        if (AvailableVehicleListview != null) AvailableVehicleListview.Filter = AvailableVehicleFilter;
-                    });
+                    if (availableVehiclesSource.SortDescriptions.Count == 0)
+                        availableVehiclesSource.SortDescriptions.Add(new SortDescription("DisplayName", ListSortDirection.Ascending));
+                    availableVehiclesSource.View?.Refresh();
                 }
+            }
+            catch { }
+
+            try
+            {
+                SafeDispatcherInvoke(() =>
+                {
+                    CollectionView AvailableVehicleListview = (CollectionView)CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource);
+                    if (AvailableVehicleListview != null) AvailableVehicleListview.Filter = AvailableVehicleFilter;
+                });
             }
             catch { }
 

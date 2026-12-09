@@ -8,7 +8,7 @@ namespace LocoSwap
 {
     class VehicleGenerator
     {
-        private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
+        private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
         public static Tuple<XElement, ScenarioVehicle> GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
         {
             var retVehicle = new ScenarioVehicle();
@@ -16,12 +16,12 @@ namespace LocoSwap
 
             XDocument doc;
 
-            XmlNamespaceManager mgr = new XmlNamespaceManager(new NameTable());
+            XmlNamespaceManager mgr = new(new NameTable());
             mgr.AddNamespace("d", "http://www.kuju.com/TnT/2003/Delta");
-            XmlParserContext ctx = new XmlParserContext(null, mgr, null, XmlSpace.Default);
+            XmlParserContext ctx = new(null, mgr, null, XmlSpace.Default);
             using (XmlReader reader = XmlReader.Create(new StringReader(VehicleTemplates.GetXml(vehicle.Type)), null, ctx))
             {
-                XmlDocument xmlDoc = new XmlDocument();
+                XmlDocument xmlDoc = new();
                 xmlDoc.Load(reader);
                 doc = XDocument.Parse(xmlDoc.OuterXml);
             }
@@ -82,7 +82,7 @@ namespace LocoSwap
                 .DescendantsAndSelf()
                 .Where(elem => elem.Attribute(Namespace + "id") != null);
 
-            Random idRandom = new Random();
+            Random idRandom = new();
             foreach (var elem in idElements)
             {
                 var id = idRandom.Next(100000000, 999999999);
