@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Xml;
 using Serilog;
 
@@ -176,7 +177,7 @@ namespace LocoSwap
      */
     internal class CleanTextReader : StreamReader
     {
-        public CleanTextReader(Stream stream) : base(stream)
+        public CleanTextReader(Stream stream) : base(stream, System.Text.Encoding.UTF8)
         {
         }
 

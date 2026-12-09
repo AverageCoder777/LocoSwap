@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -137,7 +138,14 @@ namespace LocoSwap
             {
                 var dispatcher = Application.Current?.Dispatcher;
                 if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
-                dispatcher.Invoke(action);
+                if (dispatcher.CheckAccess())
+                {
+                    action();
+                }
+                else
+                {
+                    dispatcher.Invoke(action);
+                }
             }
             catch (TaskCanceledException) { }
             catch (InvalidOperationException) { }
@@ -314,122 +322,266 @@ namespace LocoSwap
 
         private async void LookupVehicles(string path)
         {
+            // Cancel any previous scan and reset state.
+            try { ScanCancellationTokenSource?.Cancel(); } catch { }
+            try { ScanCancellationTokenSource?.Dispose(); } catch { }
             ScanCancellationTokenSource = new CancellationTokenSource();
             var token = ScanCancellationTokenSource.Token;
-            IProgress<int> progress = new Progress<int>(value => { ViewModel.LoadingProgress = value == 0 ? value : Math.Max(value, ViewModel.LoadingProgress); });
-            ViewModel.VehicleScanInProgress = true;
-            List<string> files = Directory.GetFiles(path, "*.bin", SearchOption.AllDirectories).ToList();
-            List<string> apFiles = Directory.GetFiles(path, "*.ap", SearchOption.AllDirectories).ToList();
 
-            ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_bin_files;
-            var startDateTime = DateTime.Now;
-            var binTask = Task.Run(() =>
+            IProgress<int> progress = new Progress<int>(value =>
             {
-                progress.Report(0);
-                Parallel.ForEach(files.Select((value, i) => (value, i)), (item) =>
-                {
-                    var fullBin = item.value;
-                    var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                if (_isClosing) return;
+                var v = value == 0 ? value : Math.Max(value, ViewModel.LoadingProgress);
+                if (v > ViewModel.LoadingProgress) ViewModel.LoadingProgress = v;
+            });
 
-                    var index = item.i;
-                    try
-                    {
-                        Log.Debug("Try: {0}", binPath);
-                        var vehicle = new AvailableVehicle(binPath);
-                        SafeDispatcherInvoke(delegate
-                        {
-                            ViewModel.AvailableVehicles.Add(vehicle);
-                        });
-                        Log.Debug("Found: {0}", vehicle.Name);
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug("{0}: {1}", e.Message, binPath);
-                    }
+            ViewModel.VehicleScanInProgress = true;
+            ViewModel.LoadingProgress = 0;
+            ViewModel.AvailableVehicles.Clear();
 
-                    progress.Report((int)Math.Ceiling((float)index / files.Count() * 100));
-                    token.ThrowIfCancellationRequested();
-                });
-            }, token);
+            List<string> files;
+            List<string> apFiles;
             try
             {
-                await binTask;
-                var endDateTime = DateTime.Now;
-                Log.Debug(".bin scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
+                files = Utilities.EnumerateFilesRecursive(path, "*.bin").ToList();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                Log.Debug("Operation cancelled");
-                ViewModel.LoadingProgress = 100;
-                ViewModel.VehicleScanInProgress = false;
-
-                return;
+                Log.Error(ex, "Failed to enumerate .bin files under {0}", path);
+                files = new List<string>();
+            }
+            try
+            {
+                apFiles = Utilities.EnumerateFilesRecursive(path, "*.ap").ToList();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to enumerate .ap files under {0}", path);
+                apFiles = new List<string>();
             }
 
-            ViewModel.LoadingProgress = 0;
-            ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_ap_files;
-            startDateTime = DateTime.Now;
-            var apTask = Task.Run(() =>
+            var foundVehicles = new ConcurrentQueue<AvailableVehicle>();
+            bool abort = false;
+
+            // --- Phase 1: scan loose .bin files ---
+            if (!abort && !token.IsCancellationRequested && !_isClosing)
             {
-                foreach (var item in apFiles.Select((value, i) => (value, i)))
+                ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_bin_files;
+                var startDateTime = DateTime.Now;
+                try
                 {
-                    Log.Debug("Trying ap file {0}", item.value);
-                    using (var zipFile = ZipFile.OpenRead(item.value))
+                    progress.Report(0);
+                    var options = new ParallelOptions
                     {
-                        var binEntries = zipFile.Entries.Where(entry => { return entry.FullName.ToLowerInvariant().StartsWith("railvehicles/") && entry.FullName.EndsWith(".bin"); }).ToList();
-
-                        if (!binEntries.Any())
+                        CancellationToken = token,
+                        MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount))
+                    };
+                    await Task.Run(() =>
+                    {
+                        Parallel.ForEach(files.Select((value, i) => (value, i)), options, item =>
                         {
-                            binEntries = zipFile.Entries.Where(entry => { return entry.FullName.EndsWith(".bin"); }).ToList();
-                        }
+                            if (token.IsCancellationRequested) return;
 
-                        var baseProgress = (int)Math.Ceiling((float)item.i / apFiles.Count() * 100);
-                        var basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "");
-                        var binCount = binEntries.Count();
-                        Log.Debug("There are {0} bin entries", binCount);
-                        Parallel.ForEach(binEntries.Select((value, i) => (value, i)), (binItem) =>
-                        {
-                            var binEntry = binItem.value;
-                            var binPath = Path.Combine(basePath, binEntry.FullName.Replace('/', '\\'));
+                            var fullBin = item.value;
+                            var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                            var index = item.i;
                             try
                             {
-                                Log.Debug("Try {0}", binPath);
+                                Log.Debug("Try: {0}", binPath);
                                 var vehicle = new AvailableVehicle(binPath);
-                                SafeDispatcherInvoke((Action)delegate
-                                                                {
-                                                                    ViewModel.AvailableVehicles.Add(vehicle);
-                                                                });
+                                foundVehicles.Enqueue(vehicle);
+                                Log.Debug("Found: {0}", vehicle.Name);
                             }
-                            catch (Exception)
+                            catch (Exception e)
                             {
-
+                                Log.Debug(e, "Failed to load vehicle from {0}", binPath);
                             }
 
-                            var ownProgress = (int)Math.Ceiling((float)binItem.i / binCount * 100 / apFiles.Count());
-                            progress.Report(baseProgress + ownProgress);
-                            token.ThrowIfCancellationRequested();
+                            progress.Report((int)Math.Ceiling((float)(index + 1) / Math.Max(1, files.Count) * 100));
+                            if (token.IsCancellationRequested) throw new OperationCanceledException(token);
+                        });
+                    }, token);
+
+                    var endDateTime = DateTime.Now;
+                    Log.Debug(".bin scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
+                }
+                catch (OperationCanceledException)
+                {
+                    Log.Debug("Operation cancelled during .bin scan");
+                    abort = true;
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, ".bin scan failed");
+                    abort = true;
+                }
+
+                // Flush collected vehicles to the UI thread in one batch.
+                if (foundVehicles.Count > 0 && !_isClosing)
+                {
+                    var batch = new List<AvailableVehicle>();
+                    while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
+                    if (batch.Count > 0)
+                    {
+                        SafeDispatcherInvoke(() =>
+                        {
+                            foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
                         });
                     }
-                    token.ThrowIfCancellationRequested();
                 }
-            }, token);
+            }
+
+            // --- Phase 2: scan .ap archives ---
+            if (!abort && !token.IsCancellationRequested && !_isClosing)
+            {
+                ViewModel.LoadingProgress = 0;
+                ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_ap_files;
+                var startDateTime = DateTime.Now;
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        foreach (var item in apFiles.Select((value, i) => (value, i)))
+                        {
+                            if (token.IsCancellationRequested) throw new OperationCanceledException(token);
+
+                            Log.Debug("Trying ap file {0}", item.value);
+                            List<ZipArchiveEntry> binEntries;
+                            string basePath;
+                            try
+                            {
+                                using (var zipFile = ZipFile.OpenRead(item.value))
+                                {
+                                    binEntries = zipFile.Entries.Where(entry =>
+                                        entry.FullName.ToLowerInvariant().StartsWith("railvehicles/") &&
+                                        entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
+
+                                    if (!binEntries.Any())
+                                    {
+                                        binEntries = zipFile.Entries.Where(entry =>
+                                            entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
+                                    }
+                                }
+                            }
+                            catch (InvalidDataException ide)
+                            {
+                                Log.Warning(ide, "Corrupted .ap archive skipped: {0}", item.value);
+                                continue;
+                            }
+                            catch (Exception ex)
+                            {
+                                Log.Warning(ex, "Failed to open .ap archive: {0}", item.value);
+                                continue;
+                            }
+
+                            basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                            var binCount = Math.Max(1, binEntries.Count);
+                            Log.Debug("There are {0} bin entries", binEntries.Count);
+
+                            var options = new ParallelOptions
+                            {
+                                CancellationToken = token,
+                                MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount))
+                            };
+                            Parallel.ForEach(binEntries.Select((value, i) => (value, i)), options, binItem =>
+                            {
+                                if (token.IsCancellationRequested) return;
+
+                                var binEntry = binItem.value;
+                                var binPath = Path.Combine(basePath, binEntry.FullName.Replace('/', '\\'));
+                                try
+                                {
+                                    Log.Debug("Try {0}", binPath);
+                                    var vehicle = new AvailableVehicle(binPath);
+                                    foundVehicles.Enqueue(vehicle);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Log.Debug(ex, "Failed to load vehicle from {0}", binPath);
+                                }
+
+                                var baseProgress = (int)Math.Ceiling((float)item.i / Math.Max(1, apFiles.Count) * 100);
+                                var ownProgress = (int)Math.Ceiling((float)binItem.i / binCount * 100 / Math.Max(1, apFiles.Count));
+                                progress.Report(Math.Min(100, baseProgress + ownProgress));
+                                if (token.IsCancellationRequested) throw new OperationCanceledException(token);
+                            });
+
+                            // Flush per archive to keep UI responsive.
+                            if (foundVehicles.Count > 0 && !_isClosing)
+                            {
+                                var batch = new List<AvailableVehicle>();
+                                while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
+                                if (batch.Count > 0)
+                                {
+                                    SafeDispatcherInvoke(() =>
+                                    {
+                                        foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
+                                    });
+                                }
+                            }
+
+                            token.ThrowIfCancellationRequested();
+                        }
+                    }, token);
+
+                    var endDateTime = DateTime.Now;
+                    Log.Debug(".ap scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
+                }
+                catch (OperationCanceledException)
+                {
+                    Log.Debug("Operation cancelled during .ap scan");
+                    abort = true;
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Exception caught during .ap scan");
+                    abort = true;
+                }
+            }
+
+            // Flush any remaining collected vehicles.
+            if (foundVehicles.Count > 0 && !_isClosing)
+            {
+                var batch = new List<AvailableVehicle>();
+                while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
+                if (batch.Count > 0)
+                {
+                    SafeDispatcherInvoke(() =>
+                    {
+                        foreach (var v in batch) ViewModel.AvailableVehicles.Add(v);
+                    });
+                }
+            }
+
             try
             {
-                await apTask;
-                var endDateTime = DateTime.Now;
-                Log.Debug(".ap scan took {0} seconds", (endDateTime - startDateTime).TotalSeconds);
+                if (!_isClosing)
+                {
+                    SafeDispatcherInvoke(() =>
+                    {
+                        ViewModel.LoadingProgress = 100;
+                        ViewModel.VehicleScanInProgress = false;
+                    });
+                }
             }
-            catch (Exception apException)
-            {
-                Log.Warning("Exception caught during .ap scan: {0} - {1}\n{2}", apException.GetType().ToString(), apException.Message, apException.StackTrace.ToString());
-            }
-
-            ViewModel.LoadingProgress = 100;
-            ViewModel.VehicleScanInProgress = false;
+            catch { }
 
             // Add filter to AvailableVehicleList
-            CollectionView AvailableVehicleListview = (CollectionView)CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource);
-            AvailableVehicleListview.Filter = AvailableVehicleFilter;
+            try
+            {
+                if (!_isClosing)
+                {
+                    SafeDispatcherInvoke(() =>
+                    {
+                        CollectionView AvailableVehicleListview = (CollectionView)CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource);
+                        if (AvailableVehicleListview != null) AvailableVehicleListview.Filter = AvailableVehicleFilter;
+                    });
+                }
+            }
+            catch { }
+
+            try { ScanCancellationTokenSource?.Dispose(); } catch { }
+            ScanCancellationTokenSource = null;
         }
 
         private void InsertButton_Click(bool after)

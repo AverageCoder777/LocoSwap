@@ -24,14 +24,14 @@ namespace LocoSwap
         private static ConcurrentDictionary<string, VehicleAvailibilityResult> _vehicleTable;
         private static ConcurrentDictionary<string, string> _vehicleImageTable;
         private static ConcurrentDictionary<string, string> _vehicleDisplayNameTable;
-        private static Dictionary<string, List<string>> _numberingListCache;
+        private static ConcurrentDictionary<string, List<string>> _numberingListCache;
 
         static VehicleAvailibility()
         {
             _vehicleTable = new ConcurrentDictionary<string, VehicleAvailibilityResult>();
             _vehicleImageTable = new ConcurrentDictionary<string, string>();
             _vehicleDisplayNameTable = new ConcurrentDictionary<string, string>();
-            _numberingListCache = new Dictionary<string, List<string>>();
+            _numberingListCache = new ConcurrentDictionary<string, List<string>>();
         }
 
         public static string GetVehicleImage(Vehicle vehicle)
@@ -118,9 +118,9 @@ namespace LocoSwap
 
         public static List<string> GetNumberingList(string location)
         {
-            if (_numberingListCache.ContainsKey(location))
+            if (_numberingListCache.TryGetValue(location, out var cached))
             {
-                return _numberingListCache[location];
+                return cached;
             }
             var dcsvPath = Path.Combine(Properties.Settings.Default.TsPath, "Assets", location) + ".dcsv";
             if (!File.Exists(dcsvPath))

@@ -6,12 +6,74 @@ using System.Threading;
 using System.Windows;
 using System.Xml.Linq;
 using LocoSwap.Properties;
+using Serilog;
 
 namespace LocoSwap
 {
     public static class Utilities
     {
         private static XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
+        public static IEnumerable<string> EnumerateFilesRecursive(string root, string pattern)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return result;
+
+            var stack = new Stack<string>();
+            stack.Push(root);
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            while (stack.Count > 0)
+            {
+                var dir = stack.Pop();
+                string full;
+                try { full = Path.GetFullPath(dir); }
+                catch { continue; }
+                if (!visited.Add(full)) continue;
+
+                try
+                {
+                    var di = new DirectoryInfo(dir);
+                    if (di.Exists && (di.Attributes & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint && !string.Equals(dir, root, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                }
+                catch { continue; }
+
+                try
+                {
+                    foreach (var file in Directory.EnumerateFiles(dir, pattern, SearchOption.TopDirectoryOnly))
+                    {
+                        result.Add(file);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Failed to enumerate files in {0}", dir);
+                }
+
+                try
+                {
+                    foreach (var sub in Directory.EnumerateDirectories(dir, "*", SearchOption.TopDirectoryOnly))
+                    {
+                        try
+                        {
+                            var sdi = new DirectoryInfo(sub);
+                            if ((sdi.Attributes & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint)
+                                continue;
+                        }
+                        catch { continue; }
+                        stack.Push(sub);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Failed to enumerate directories in {0}", dir);
+                }
+            }
+
+            return result;
+        }
         public static string GetTempDir()
         {
             var dir = Path.Combine(Path.GetTempPath(), "LocoSwap");

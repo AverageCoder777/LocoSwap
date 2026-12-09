@@ -63,7 +63,12 @@ namespace LocoSwap
             using Process serz = InvokeSerz(tempBinPath);
             var stdoutTask = serz.StandardOutput.ReadToEndAsync();
             var stderrTask = serz.StandardError.ReadToEndAsync();
-            serz.WaitForExitAsync().GetAwaiter().GetResult();
+            if (!serz.WaitForExit(60000))
+            {
+                try { serz.Kill(true); } catch { }
+                try { serz.WaitForExit(5000); } catch { }
+                throw new TimeoutException($"serz timed out");
+            }
             string stdout = stdoutTask.GetAwaiter().GetResult();
             string stderr = stderrTask.GetAwaiter().GetResult();
             int exitCode = serz.ExitCode;
@@ -102,7 +107,12 @@ namespace LocoSwap
             using Process serz = InvokeSerz(xmlPath);
             var stdoutTask = serz.StandardOutput.ReadToEndAsync();
             var stderrTask = serz.StandardError.ReadToEndAsync();
-            serz.WaitForExitAsync().GetAwaiter().GetResult();
+            if (!serz.WaitForExit(60000))
+            {
+                try { serz.Kill(true); } catch { }
+                try { serz.WaitForExit(5000); } catch { }
+                throw new TimeoutException($"serz timed out");
+            }
             string stdout = stdoutTask.GetAwaiter().GetResult();
             string stderr = stderrTask.GetAwaiter().GetResult();
             Log.Debug("Serz output: {0}", stdout);
