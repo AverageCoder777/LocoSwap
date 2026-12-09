@@ -1,6 +1,7 @@
 # CHANGELOG 1.8.1.0 (09-12-2026)
-* Minor bug fixes in code
-* New switchable UI system from .NET11 and dark theme
+* Minor bug fixes in code and various exclusive .NET11 optimizations
+* New switchable Light/Dark UI system from .NET11
+* New own rust-based .bin parcer replacing serz.exe dependency and speeding up search function
 
 # CHANGELOG 1.8.0.0 (09-12-2026)
 * Ported project to .NET 11 (net11.0-windows / net11.0)
