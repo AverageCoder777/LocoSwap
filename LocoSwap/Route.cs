@@ -214,8 +214,14 @@ namespace LocoSwap;
                     .ToDictionary(i => i.Key, i => i.Value);
 
                 // Merge the scenario completion statuses that we found in SDBCache.bin and in LocoSwap_ScenarioDb.xml
-                Dictionary<string, ScenarioDb.ScenarioCompletion> mergedScenarioCompletionDb =
-                    filteredSDBCache.Concat(LocalScenarioDb.Where(x => !filteredSDBCache.Keys.Contains(x.Key))).ToDictionary(kvp => kvp.Key, kvp => kvp.Value); ;
+                Dictionary<string, ScenarioDb.ScenarioCompletion> mergedScenarioCompletionDb = filteredSDBCache
+                    .FullJoin(LocalScenarioDb, x => x.Key, x => x.Key, (filtered, local) =>
+                    {
+                        if (filtered.Key is not null)
+                            return new KeyValuePair<string, ScenarioDb.ScenarioCompletion>(filtered.Key, filtered.Value);
+                        return new KeyValuePair<string, ScenarioDb.ScenarioCompletion>(local.Key, local.Value);
+                    })
+                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 
                 List<SerializableScenarioDb> entries = new List<SerializableScenarioDb>(mergedScenarioCompletionDb.Count);
                 foreach (string key in mergedScenarioCompletionDb.Keys)

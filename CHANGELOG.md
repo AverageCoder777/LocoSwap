@@ -2,6 +2,7 @@
 * Optimized vehicle .bin scanning: single .ap archive open per file, in-memory entry parsing, cached metadata, RailVehicles filtering, throttled progress
 * Reduced native parser traversal overhead
 * Modernized codebase for .NET 11/C# 15: file-scoped namespaces, named tuples, string interpolation, record struct availability result, source-generated JSON, Process.RunAndCaptureTextAsync process handling, implicit usings
+* Added C# 15 union type for native vehicle metadata parsing and LINQ FullJoin in Route.ToggleArchive
 
 # CHANGELOG 1.8.1.0 (09-12-2026)
 * Minor bug fixes in code and various exclusive .NET11 optimizations

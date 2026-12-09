@@ -66,7 +66,25 @@ namespace LocoSwap;
 
     static class NativeSerz
     {
+        public readonly record struct NativeParseSuccess(VehicleBinMetadata Metadata);
+        public readonly record struct NativeParseFailure(string Error);
+        public union NativeParseResult(NativeParseSuccess, NativeParseFailure);
+
         public static bool UseNativeSerz = true;
+
+        public static NativeParseResult ParseVehicleBin(string path, string language)
+        {
+            if (TryParseVehicleBin(path, language, out var metadata, out var error))
+                return new NativeParseSuccess(metadata);
+            return new NativeParseFailure(error ?? "unknown");
+        }
+
+        public static NativeParseResult ParseVehicleBytes(byte[] data, string language)
+        {
+            if (TryParseVehicleBytes(data, language, out var metadata, out var error))
+                return new NativeParseSuccess(metadata);
+            return new NativeParseFailure(error ?? "unknown");
+        }
 
         [DllImport("locoswap_serz", CallingConvention = CallingConvention.Cdecl)]
         private static extern LsSerzStatus ls_serz_parse_vehicle_bin(IntPtr path, IntPtr language, out IntPtr outJson);

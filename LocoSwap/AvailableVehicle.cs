@@ -127,23 +127,17 @@ namespace LocoSwap;
             {
                 try
                 {
-                    string nativeError;
-                    bool ok;
-                    if (actualData is not null)
+                    NativeSerz.NativeParseResult parseResult = actualData is not null
+                        ? NativeSerz.ParseVehicleBytes(actualData, Properties.Settings.Default.Language)
+                        : NativeSerz.ParseVehicleBin(actualBinPath, Properties.Settings.Default.Language);
+                    if (parseResult is NativeSerz.NativeParseSuccess parseSuccess && parseSuccess.Metadata is not null)
                     {
-                        ok = NativeSerz.TryParseVehicleBytes(actualData, Properties.Settings.Default.Language, out metadata, out nativeError);
-                    }
-                    else
-                    {
-                        ok = NativeSerz.TryParseVehicleBin(actualBinPath, Properties.Settings.Default.Language, out metadata, out nativeError);
-                    }
-                    if (ok && metadata is not null)
-                    {
+                        metadata = parseSuccess.Metadata;
                         _metadataCache[binPath] = metadata;
                     }
-                    else
+                    else if (parseResult is NativeSerz.NativeParseFailure parseFailure)
                     {
-                        Log.Debug("Native serz failed: {0}", nativeError);
+                        Log.Debug("Native serz failed: {0}", parseFailure.Error);
                         metadata = null;
                     }
                 }
