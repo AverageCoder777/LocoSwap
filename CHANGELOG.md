@@ -1,8 +1,19 @@
 # CHANGELOG 1.8.1.0 (09-12-2026)
+* Minor bug fixes in code
+* New system UI from .NET11 and dark theme
+
+# CHANGELOG 1.8.0.0 (09-12-2026)
 * Ported project to .NET 11 (net11.0-windows / net11.0)
 * Removed explicit System.Configuration.ConfigurationManager reference
 * Updated test packages to .NET 11 compatible versions
 * Added CRC32/ZIP error handling for .ap archives
+
+# CHANGELOG 1.7.1.0 (25-11-2026)
+* Updating all functions, calls, and parameters to be relevant for .NET8
+
+# CHANGELOG 1.7.0.0 (09-10-2026)
+* Now the program startup command accepts parameters through which you can set the opening of a special route and an editing scenario window at once. Needed for external launch (TSC Check tool)
+* Raw porting to .NET8 and dependency package updates
 
 # CHANGELOG 1.6.1.0 (05-01-2024)
 * When selecting a missing vehicle, automatically focus the closest matching asset folder
