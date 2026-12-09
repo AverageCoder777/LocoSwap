@@ -1,8 +1,18 @@
 # CHANGELOG 1.8.2.0 (10-12-2026)
 * Optimized vehicle .bin scanning: single .ap archive open per file, in-memory entry parsing, cached metadata, RailVehicles filtering, throttled progress
 * Reduced native parser traversal overhead
-* Modernized codebase for .NET 11/C# 15: file-scoped namespaces, named tuples, string interpolation, record struct availability result, source-generated JSON, Process.RunAndCaptureTextAsync process handling, implicit usings
-* Added C# 15 union type for native vehicle metadata parsing and LINQ FullJoin in Route.ToggleArchive
+* Modernized codebase for .NET 11/C# 15:
+  * File-scoped namespaces reduce boilerplate and keep one namespace per file
+  * Named tuples replace `Tuple<...>` in `AvailableVehicle`, `VehicleGenerator`, and `Utilities.GetUUIDLongs`, improving readability of capacity/UUID pairs
+  * String interpolation replaces `string.Format` in vehicle paths, serializer temp names, and scenario backups
+  * `VehicleAvailibilityResult` is now a `readonly record struct`, preventing accidental mutation and clarifying availability data
+  * C# 15 union type (`NativeParseResult`) represents native vehicle metadata parsing as either successful metadata or an error, removing `bool` + `out` ambiguity
+  * LINQ `FullJoin` merges scenario completion dictionaries in `Route.ToggleArchive` without manual key filtering
+  * Source-generated `JsonSerializerContext` improves NativeSerz JSON deserialization and AOT/trimming readiness
+  * `TsSerializer` uses .NET 11 `Process.RunAndCaptureTextAsync`/`RunAndCaptureText`, reducing pipe-deadlock risk while preserving 60s timeout and cancellation
+  * Implicit usings enabled in the main project
+  * Consistent `is`/`is not null` checks and blueprint-kind pattern matching in `AvailableVehicle`
+  * Micro-optimizations: static frozen lookup tables in `Utilities`, null-safe `CargoCount`
 
 # CHANGELOG 1.8.1.0 (09-12-2026)
 * Minor bug fixes in code and various exclusive .NET11 optimizations

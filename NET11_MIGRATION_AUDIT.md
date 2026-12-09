@@ -28,6 +28,7 @@ Status: Migration and modernization complete.
 - C# 15 union type for native vehicle metadata parsing.
 - LINQ `FullJoin` in `Route.ToggleArchive`.
 - Corrected stale `net8.0` migration audit content.
+- Micro-optimizations: static frozen lookup tables in `Utilities`, null-safe `CargoCount`.
 
 ## 3. Deferred
 

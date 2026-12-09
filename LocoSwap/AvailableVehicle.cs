@@ -28,7 +28,7 @@ namespace LocoSwap;
         }
         public int CargoCount
         {
-            get => _cargoComponents.Count;
+            get => _cargoComponents?.Count ?? 0;
         }
         public int EntityCount
         {

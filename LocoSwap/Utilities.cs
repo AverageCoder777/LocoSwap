@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -122,11 +122,12 @@ namespace LocoSwap;
             return true;
         }
 
+        private static readonly string[] LocalisedNames = ["English", "French", "Italian", "German", "Spanish", "Dutch", "Polish", "Russian", "Key"];
+
         public static void CopyUserLocalisedString(XElement dest, XElement orig)
         {
             if (dest is null || orig is null) return;
-            var names = new string[] { "English", "French", "Italian", "German", "Spanish", "Dutch", "Polish", "Russian", "Key" };
-            foreach (var name in names)
+            foreach (var name in LocalisedNames)
             {
                 XElement destName = dest.Element(name);
                 XElement origName = orig.Element(name);
@@ -138,13 +139,8 @@ namespace LocoSwap;
             dest.Element("Other").Elements().Remove();
         }
 
-        public static string DetermineDisplayName(XElement localisedString)
-        {
-            if (localisedString is null) return "";
-
-            var lang = Settings.Default.Language;
-            if (lang == "") lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
-            var langConversionTable = new Dictionary<string, string>()
+        private static readonly FrozenDictionary<string, string> LangConversionTable =
+            new Dictionary<string, string>
             {
                 { "en", "English" },
                 { "fr", "French" },
@@ -154,11 +150,18 @@ namespace LocoSwap;
                 { "nl", "Dutch" },
                 { "pl", "Polish" },
                 { "ru", "Russian" }
-            };
+            }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+        public static string DetermineDisplayName(XElement localisedString)
+        {
+            if (localisedString is null) return "";
+
+            var lang = Settings.Default.Language;
+            if (lang == "") lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
             var convertedLang = "en";
-            if (langConversionTable.ContainsKey(lang))
+            if (LangConversionTable.ContainsKey(lang))
             {
-                convertedLang = langConversionTable[lang];
+                convertedLang = LangConversionTable[lang];
             }
             XElement preferredElement = localisedString.Element(convertedLang);
             if (preferredElement is not null)
