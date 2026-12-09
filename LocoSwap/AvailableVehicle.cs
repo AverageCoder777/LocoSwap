@@ -52,11 +52,14 @@ namespace LocoSwap
             InitializeAsync(binPath, acceptReskin, CancellationToken.None).GetAwaiter().GetResult();
         }
 
-        public static async Task<AvailableVehicle> CreateAsync(string binPath, bool acceptReskin = true, CancellationToken cancellationToken = default)
+        public static Task<AvailableVehicle> CreateAsync(string binPath, bool acceptReskin = true, CancellationToken cancellationToken = default)
         {
-            var vehicle = new AvailableVehicle();
-            await vehicle.InitializeAsync(binPath, acceptReskin, cancellationToken);
-            return vehicle;
+            return Task.Run(async () =>
+            {
+                var vehicle = new AvailableVehicle();
+                await vehicle.InitializeAsync(binPath, acceptReskin, cancellationToken);
+                return vehicle;
+            }, cancellationToken);
         }
 
         private async Task InitializeAsync(string binPath, bool acceptReskin, CancellationToken cancellationToken)
@@ -107,114 +110,236 @@ namespace LocoSwap
                 }
             }
 
-            XDocument document;
-            try
+            bool nativeUsed = false;
+            if (NativeSerz.UseNativeSerz)
             {
-                document = await TsSerializer.LoadAsync(actualBinPath, cancellationToken);
-            }
-            catch (Exception e)
-            {
-                Log.Debug("Failed to load vehicle blueprint: {0}", e);
-                throw new Exception("Failed to load vehicle blueprint");
-            }
-            IEnumerable<XElement> blueprints = from item in document.Root.Descendants()
-                                               where item.Name == "cEngineBlueprint" || item.Name == "cWagonBlueprint" || item.Name == "cReskinBlueprint" || item.Name == "cTenderBlueprint"
-                                               select item;
-            XElement blueprint = blueprints.FirstOrDefault();
-            if (blueprint == null)
-            {
-                throw new Exception("The blueprint is not an engine, wagen or reskin");
-            }
-            Name = blueprint.Element("Name").Value;
-
-            DisplayName = Name;
-            XElement displayNameNode = document.Root.Descendants("DisplayName").Elements("Localisation-cUserLocalisedString").First();
-            _nameLocalisedString = document.Root.Descendants("DisplayName").Elements("Localisation-cUserLocalisedString").First();
-            var preferredDisplayName = Utilities.DetermineDisplayName(displayNameNode);
-            if (preferredDisplayName != "") DisplayName = preferredDisplayName;
-
-            Length = float.Parse(document.Root.Descendants("CollisionLength")?.First().Value, CultureInfo.InvariantCulture);
-
-            if (blueprint.Name == "cEngineBlueprint")
-                Type = VehicleType.Engine;
-            else if (blueprint.Name == "cWagonBlueprint")
-                Type = VehicleType.Wagon;
-            else if (blueprint.Name == "cTenderBlueprint")
-                Type = VehicleType.Tender;
-            else
-            {
-                if (!acceptReskin)
-                {
-                    throw new Exception("Reskin found but not accepted!");
-                }
-                Log.Debug("{name} is a reskin! Trying to fill out rest of the info from the vehicle itself.", DisplayName);
-                IsReskin = true;
-                ReskinProvider = Provider;
-                ReskinProduct = Product;
-                ReskinBlueprintId = BlueprintId;
-
                 try
                 {
-                    XElement reskinAssetBpId = blueprint.Element("ReskinAssetBpId");
-                    Provider = reskinAssetBpId.Descendants("Provider").First().Value;
-                    Product = reskinAssetBpId.Descendants("Product").First().Value;
-                    BlueprintId = reskinAssetBpId.Descendants("BlueprintID").First().Value;
-                }
-                catch (Exception)
-                {
-                    Log.Debug("Cannot get main vehicle information!");
-                    throw new Exception("Cannot get vehicle information from reskin blueprint.");
-                }
+                    if (NativeSerz.TryParseVehicleBin(actualBinPath, Properties.Settings.Default.Language, out var metadata, out var nativeError))
+                    {
+                        Name = metadata.Name;
+                        DisplayName = string.IsNullOrEmpty(metadata.PreferredDisplayName) ? metadata.Name : metadata.PreferredDisplayName;
 
-                string mainVehicleBinPath = Path.ChangeExtension(XmlPath, "bin");
-                try
-                {
-                    AvailableVehicle mainVehicle = await AvailableVehicle.CreateAsync(mainVehicleBinPath, false, cancellationToken);
-                    Type = mainVehicle.Type;
-                    EntityCount = mainVehicle.EntityCount;
-                    CargoComponents = mainVehicle.CargoComponents;
-                    NumberingList = mainVehicle.NumberingList;
+                        Length = metadata.Length;
+
+                        if (metadata.BlueprintKind == "Engine")
+                            Type = VehicleType.Engine;
+                        else if (metadata.BlueprintKind == "Wagon")
+                            Type = VehicleType.Wagon;
+                        else if (metadata.BlueprintKind == "Tender")
+                            Type = VehicleType.Tender;
+                        else if (metadata.BlueprintKind == "Reskin")
+                        {
+                            if (!acceptReskin)
+                            {
+                                throw new Exception("Reskin found but not accepted!");
+                            }
+                            Log.Debug("{name} is a reskin! Trying to fill out rest of the info from the vehicle itself.", DisplayName);
+                            IsReskin = true;
+                            ReskinProvider = Provider;
+                            ReskinProduct = Product;
+                            ReskinBlueprintId = BlueprintId;
+
+                            if (metadata.Reskin == null)
+                            {
+                                throw new Exception("Cannot get vehicle information from reskin blueprint.");
+                            }
+                            Provider = metadata.Reskin.Provider;
+                            Product = metadata.Reskin.Product;
+                            BlueprintId = metadata.Reskin.BlueprintId;
+
+                            _nameLocalisedString = RebuildLocalisedString(metadata.DisplayName);
+
+                            string mainVehicleBinPath = Path.ChangeExtension(XmlPath, "bin");
+                            AvailableVehicle mainVehicle = await AvailableVehicle.CreateAsync(mainVehicleBinPath, false, cancellationToken);
+                            Type = mainVehicle.Type;
+                            EntityCount = mainVehicle.EntityCount;
+                            CargoComponents = mainVehicle.CargoComponents;
+                            NumberingList = mainVehicle.NumberingList;
+
+                            Log.Debug("After loading main vehicle: Type={0}, EntityCount={1}, CargoCount={2}", Type, EntityCount, CargoCount);
+                            nativeUsed = true;
+                            return;
+                        }
+                        else
+                        {
+                            throw new Exception("The blueprint is not an engine, wagen or reskin");
+                        }
+
+                        EntityCount = metadata.EntityCount;
+
+                        CargoComponents = new List<Tuple<string, string>>();
+                        foreach (var c in metadata.Cargo)
+                        {
+                            CargoComponents.Add(new Tuple<string, string>(c.Capacity, c.AltEncoding));
+                        }
+
+                        try
+                        {
+                            if (!string.IsNullOrEmpty(metadata.NumberingListPath))
+                            {
+                                NumberingList = VehicleAvailibility.GetNumberingList(metadata.NumberingListPath);
+                            }
+                            else
+                            {
+                                NumberingList = new List<string>();
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            NumberingList = new List<string>();
+                        }
+
+                        _nameLocalisedString = RebuildLocalisedString(metadata.DisplayName);
+                        nativeUsed = true;
+                    }
+                    else
+                    {
+                        Log.Debug("Native serz failed: {0}", nativeError);
+                    }
                 }
                 catch (Exception e)
                 {
-                    Log.Debug("Exception caught loading main vehicle: {0}", e.Message);
-                    throw;
+                    Log.Debug("Native serz exception: {0}", e.Message);
+                    nativeUsed = false;
                 }
-
-                Log.Debug("After loading main vehicle: Type={0}, EntityCount={1}, CargoCount={2}", Type, EntityCount, CargoCount);
-
-                return;
             }
 
-            EntityCount = document.Root.Descendants("cEntityContainerBlueprint-sChild").Count();
-
-            CargoComponents = new List<Tuple<string, string>>();
-            XElement cargoDef = document.Root.Descendants("CargoDef").FirstOrDefault();
-            if (cargoDef != null)
+            if (!nativeUsed)
             {
-                foreach (var cBulkCargoDef in cargoDef.Elements())
+                XDocument document;
+                try
                 {
-                    var capacity = cBulkCargoDef.Element("Capacity");
-                    var tuple = new Tuple<string, string>("0", "0000000000000000");
-                    if (capacity != null)
+                    document = await TsSerializer.LoadAsync(actualBinPath, cancellationToken);
+                }
+                catch (Exception e)
+                {
+                    Log.Debug("Failed to load vehicle blueprint: {0}", e);
+                    throw new Exception("Failed to load vehicle blueprint");
+                }
+                IEnumerable<XElement> blueprints = from item in document.Root.Descendants()
+                                                   where item.Name == "cEngineBlueprint" || item.Name == "cWagonBlueprint" || item.Name == "cReskinBlueprint" || item.Name == "cTenderBlueprint"
+                                                   select item;
+                XElement blueprint = blueprints.FirstOrDefault();
+                if (blueprint == null)
+                {
+                    throw new Exception("The blueprint is not an engine, wagen or reskin");
+                }
+                Name = blueprint.Element("Name").Value;
+
+                DisplayName = Name;
+                XElement displayNameNode = document.Root.Descendants("DisplayName").Elements("Localisation-cUserLocalisedString").First();
+                _nameLocalisedString = document.Root.Descendants("DisplayName").Elements("Localisation-cUserLocalisedString").First();
+                var preferredDisplayName = Utilities.DetermineDisplayName(displayNameNode);
+                if (preferredDisplayName != "") DisplayName = preferredDisplayName;
+
+                var collisionLengthNode = document.Root.Descendants("CollisionLength").FirstOrDefault(); if (collisionLengthNode != null) Length = float.Parse(collisionLengthNode.Value, CultureInfo.InvariantCulture);
+
+                if (blueprint.Name == "cEngineBlueprint")
+                    Type = VehicleType.Engine;
+                else if (blueprint.Name == "cWagonBlueprint")
+                    Type = VehicleType.Wagon;
+                else if (blueprint.Name == "cTenderBlueprint")
+                    Type = VehicleType.Tender;
+                else
+                {
+                    if (!acceptReskin)
                     {
-                        tuple = new Tuple<string, string>(
-                            capacity.Value,
-                            capacity.Attribute(Namespace + "alt_encoding").Value);
+                        throw new Exception("Reskin found but not accepted!");
                     }
-                    CargoComponents.Add(tuple);
+                    Log.Debug("{name} is a reskin! Trying to fill out rest of the info from the vehicle itself.", DisplayName);
+                    IsReskin = true;
+                    ReskinProvider = Provider;
+                    ReskinProduct = Product;
+                    ReskinBlueprintId = BlueprintId;
+
+                    try
+                    {
+                        XElement reskinAssetBpId = blueprint.Element("ReskinAssetBpId");
+                        Provider = reskinAssetBpId.Descendants("Provider").First().Value;
+                        Product = reskinAssetBpId.Descendants("Product").First().Value;
+                        BlueprintId = reskinAssetBpId.Descendants("BlueprintID").First().Value;
+                    }
+                    catch (Exception)
+                    {
+                        Log.Debug("Cannot get main vehicle information!");
+                        throw new Exception("Cannot get vehicle information from reskin blueprint.");
+                    }
+
+                    string mainVehicleBinPath = Path.ChangeExtension(XmlPath, "bin");
+                    try
+                    {
+                        AvailableVehicle mainVehicle = await AvailableVehicle.CreateAsync(mainVehicleBinPath, false, cancellationToken);
+                        Type = mainVehicle.Type;
+                        EntityCount = mainVehicle.EntityCount;
+                        CargoComponents = mainVehicle.CargoComponents;
+                        NumberingList = mainVehicle.NumberingList;
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Debug("Exception caught loading main vehicle: {0}", e.Message);
+                        throw;
+                    }
+
+                    Log.Debug("After loading main vehicle: Type={0}, EntityCount={1}, CargoCount={2}", Type, EntityCount, CargoCount);
+
+                    return;
+                }
+
+                EntityCount = document.Root.Descendants("cEntityContainerBlueprint-sChild").Count();
+
+                CargoComponents = new List<Tuple<string, string>>();
+                XElement cargoDef = document.Root.Descendants("CargoDef").FirstOrDefault();
+                if (cargoDef != null)
+                {
+                    foreach (var cBulkCargoDef in cargoDef.Elements())
+                    {
+                        var capacity = cBulkCargoDef.Element("Capacity");
+                        var tuple = new Tuple<string, string>("0", "0000000000000000");
+                        if (capacity != null)
+                        {
+                            tuple = new Tuple<string, string>(
+                                capacity.Value,
+                                capacity.Attribute(Namespace + "alt_encoding").Value);
+                        }
+                        CargoComponents.Add(tuple);
+                    }
+                }
+
+                try
+                {
+                    var location = document.Root.Descendants("NumberingList").FirstOrDefault().Element("cCSVContainer").Element("CsvFile").Value;
+                    NumberingList = VehicleAvailibility.GetNumberingList(location);
+                }
+                catch (Exception)
+                {
+                    NumberingList = new List<string>();
                 }
             }
+        }
 
-            try
+        private static XElement RebuildLocalisedString(Dictionary<string, string> entries)
+        {
+            var loc = new XElement("Localisation-cUserLocalisedString");
+            foreach (var kv in entries)
             {
-                var location = document.Root.Descendants("NumberingList").FirstOrDefault().Element("cCSVContainer").Element("CsvFile").Value;
-                NumberingList = VehicleAvailibility.GetNumberingList(location);
+                var el = new XElement(kv.Key);
+                el.SetAttributeValue(Namespace + "type", "cDeltaString");
+                el.Value = kv.Value ?? "";
+                loc.Add(el);
             }
-            catch (Exception)
+            if (loc.Element("Other") == null)
             {
-                NumberingList = new List<string>();
+                loc.Add(new XElement("Other"));
             }
+            if (loc.Element("Key") == null)
+            {
+                var keyEl = new XElement("Key");
+                keyEl.SetAttributeValue(Namespace + "type", "cDeltaString");
+                keyEl.Value = "";
+                loc.Add(keyEl);
+            }
+            return loc;
         }
     }
 }

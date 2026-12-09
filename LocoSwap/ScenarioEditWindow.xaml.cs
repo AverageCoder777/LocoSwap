@@ -338,6 +338,7 @@ namespace LocoSwap
             ViewModel.VehicleScanInProgress = true;
             ViewModel.LoadingProgress = 0;
             ViewModel.AvailableVehicles.Clear();
+            ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_bin_files;
 
             // Disable sorting while scanning; re-enable and refresh once at the end.
             CollectionViewSource availableVehiclesSource = null;

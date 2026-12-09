@@ -26,4 +26,9 @@
   <ItemGroup>
     <None Update="Properties\Settings.settings" Generator="SettingsSingleFileGenerator" LastGenOutput="Settings.Designer.cs" />
   </ItemGroup>
-</Project>
+  <Target Name="BuildNativeSerz" BeforeTargets="Build">
+    <Exec Command="cmd /c &quot;set PATH=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\bin\Hostx64\x64;%PATH% &amp;&amp; set LIB=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\lib\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.28000.0\um\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.28000.0\ucrt\x64 &amp;&amp; cargo build --release&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)..\native\locoswap_serz" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\native\locoswap_serz\target\release\locoswap_serz.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target></Project>
+
+
