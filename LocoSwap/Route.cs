@@ -268,8 +268,8 @@ public class Route : ModelBase
 
 public class SerializableScenarioDb
 {
-    public string Key;
-    public string Value;
+    public string Key {get; set;}
+    public string Value {get; set;}
     public SerializableScenarioDb()
     {
     }

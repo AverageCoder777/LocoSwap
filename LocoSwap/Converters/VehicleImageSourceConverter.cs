@@ -4,7 +4,7 @@ using System.Windows.Data;
 namespace LocoSwap.Converters;
 
 [ValueConversion(typeof(string), typeof(string))]
-internal class VehicleImageSourceConverter : IValueConverter
+public sealed class VehicleImageSourceConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {

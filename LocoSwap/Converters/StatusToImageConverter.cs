@@ -4,7 +4,7 @@ using System.Windows.Data;
 namespace LocoSwap.Converters;
 
 [ValueConversion(typeof(VehicleExistance), typeof(string))]
-internal class VehicleStatusToImageConverter : IValueConverter
+public sealed class VehicleStatusToImageConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
@@ -34,7 +34,7 @@ internal class VehicleStatusToImageConverter : IValueConverter
 
 
 [ValueConversion(typeof(ConsistVehicleExistance), typeof(string))]
-internal class ConsistStatusToImageConverter : IValueConverter
+public sealed class ConsistStatusToImageConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
@@ -64,7 +64,7 @@ internal class ConsistStatusToImageConverter : IValueConverter
 }
 
 [ValueConversion(typeof(ScenarioVehicleExistance), typeof(string))]
-internal class ScenarioStatusToImageConverter : IValueConverter
+public sealed class ScenarioStatusToImageConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {

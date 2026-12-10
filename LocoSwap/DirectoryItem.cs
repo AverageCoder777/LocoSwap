@@ -3,7 +3,7 @@ using System.IO;
 
 namespace LocoSwap;
 
-internal class DirectoryItem : ModelBase
+internal sealed class DirectoryItem : ModelBase
 {
     private string _name;
     private string _path;

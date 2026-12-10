@@ -151,22 +151,50 @@ public partial class App : Application
             {
                 var scenario = new Scenario(new Route(routeId), scenarioId, "");
                 var w = new ScenarioEditWindow(routeId, scenario);
-                w.Show();
-                if (consistIndex.HasValue && vehicleIndex.HasValue)
+                try
                 {
-                    w.SelectConsistAndVehicle(consistIndex.Value, vehicleIndex.Value);
+                    w.Show();
+                    if (consistIndex.HasValue && vehicleIndex.HasValue)
+                    {
+                        w.SelectConsistAndVehicle(consistIndex.Value, vehicleIndex.Value);
+                    }
+                }
+                catch
+                {
+                    w.Dispose();
+                    throw;
                 }
             }
             else
             {
                 var mainWindow = new MainWindow(routeId, scenarioId, consistIndex, vehicleIndex);
-                mainWindow.Show();
+                try
+                {
+                    MainWindow = mainWindow;
+                    mainWindow.Show();
+                }
+                catch
+                {
+                    mainWindow.Dispose();
+                    throw;
+                }
+
             }
         }
         catch (Exception ex)
         {
             MessageBox.Show("Не удалось открыть сценарий: " + ex.Message, "LocoSwap", MessageBoxButton.OK, MessageBoxImage.Error);
-            new MainWindow().Show();
+            var fallbackWindow = new MainWindow();
+            try
+            {
+                MainWindow = fallbackWindow;
+                fallbackWindow.Show();
+            }
+            catch
+            {
+                fallbackWindow.Dispose();
+                throw;
+            }
         }
 
     }

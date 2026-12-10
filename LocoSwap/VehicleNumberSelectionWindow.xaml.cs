@@ -11,7 +11,7 @@ public partial class VehicleNumberSelectionWindow : Window
         Selection,
         List
     }
-    internal class ViewModel : ModelBase
+    internal sealed class ViewModel : ModelBase
     {
         private bool _isSelection;
         private string _number = "";

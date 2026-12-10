@@ -3,7 +3,7 @@ using System.Windows.Data;
 namespace LocoSwap.Converters;
 
 [ValueConversion(typeof(bool), typeof(bool))]
-internal class InverseBooleanConverter : IValueConverter
+public sealed class InverseBooleanConverter : IValueConverter
 {
     #region IValueConverter Members
 

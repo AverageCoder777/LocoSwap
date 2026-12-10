@@ -5,7 +5,7 @@ namespace LocoSwap;
 
 public partial class AllVehiclesWindow : Window
 {
-    internal class VehiclesViewModel : ModelBase
+    internal sealed class VehiclesViewModel : ModelBase
     {
         public ObservableCollection<ScenarioVehicle> Vehicles { get; set; } = [];
     }

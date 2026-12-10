@@ -2,7 +2,7 @@ using System.IO;
 
 namespace LocoSwap;
 
-class VehicleTemplates
+public sealed class VehicleTemplates
 {
     public const string EngineXml = @"
 <cOwnedEntity d:id="""">
@@ -89,7 +89,7 @@ class VehicleTemplates
 	</EntityID>
 </cOwnedEntity>";
 
-    public static string WagonXml = @"
+    public const string WagonXml = @"
 <cOwnedEntity d:id="""">
 	<Component>
 		<cWagon d:id="""">
@@ -167,7 +167,7 @@ class VehicleTemplates
 	</EntityID>
 </cOwnedEntity>";
 
-    public static string TenderXml = @"
+    public const string TenderXml = @"
 <cOwnedEntity d:id="""">
 	<Component>
 		<cTender d:id="""">

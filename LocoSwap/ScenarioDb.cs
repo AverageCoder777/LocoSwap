@@ -165,7 +165,7 @@ public static class ScenarioDb
     }
 }
 
-internal class CleanTextReader(Stream stream) : StreamReader(stream, System.Text.Encoding.UTF8)
+internal sealed class CleanTextReader(Stream stream) : StreamReader(stream, System.Text.Encoding.UTF8)
 {
     public override int Read()
     {

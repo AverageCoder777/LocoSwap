@@ -15,17 +15,18 @@ using Serilog;
 
 namespace LocoSwap;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IDisposable
 {
     private bool _isClosing;
     private GridViewColumn _routeSortColumn;
     private ListSortDirection? _routeSortDirection;
     private GridViewColumn _scenarioSortColumn;
     private ListSortDirection? _scenarioSortDirection;
-    private FileSystemWatcher _watcher;
+    private readonly FileSystemWatcher _watcher;
     public ObservableCollection<Route> Routes { get; } = [];
     public ObservableCollection<Scenario> Scenarios { get; } = [];
     public string WindowTitle { get; set; } = "LocoSwap";
+    private bool _disposed;
     public MainWindow(string routeId = null, string scenarioId = null, int? consistIndex = null, int? vehicleIndex = null)
     {
         InitializeComponent();
@@ -94,8 +95,37 @@ public partial class MainWindow : Window
                 };
             }
         }
+        Closed += On_MainWindow_Closed;
     }
 
+    private void On_MainWindow_Closed(object sender, EventArgs e)
+    {
+        _isClosing = true;
+        Dispose();
+    }
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+
+        if (disposing)
+        {
+            if (_watcher is not null)
+            {
+                _watcher.EnableRaisingEvents = false;
+                _watcher.Changed -= OnSDBCacheUpdate;
+                _watcher.Created -= OnSDBCacheUpdate;
+                _watcher.Dispose();
+            }
+        }
+
+        _disposed = true;
+    }
     private void On_MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         if (CollectionViewSource.GetDefaultView(RouteList.ItemsSource) is CollectionView routeListView)
@@ -245,7 +275,16 @@ public partial class MainWindow : Window
     {
         string routeId = ((Route)RouteList.SelectedItem).Id;
         Scenario scenario = (Scenario)ScenarioList.SelectedItem;
-        new ScenarioEditWindow(routeId, scenario).Show();
+        var window = new ScenarioEditWindow(routeId, scenario);
+        try
+        {
+            window.Show();
+        }
+        catch
+        {
+            window.Dispose();
+            throw;
+        }
     }
 
     private void OpenScenarioDirButton_Click(object sender, RoutedEventArgs e)

@@ -14,9 +14,9 @@ using Serilog;
 
 namespace LocoSwap;
 
-public partial class ScenarioEditWindow : Window
+public partial class ScenarioEditWindow : Window, IDisposable
 {
-    internal class ScenarioViewModel : ModelBase
+    internal sealed class ScenarioViewModel : ModelBase
     {
         private Route _route;
         public Route Route
@@ -75,6 +75,7 @@ public partial class ScenarioEditWindow : Window
     private CancellationTokenSource ScanCancellationTokenSource;
     private bool _isClosing;
     private SwapPresetWindow PresetWindow;
+    private bool _disposed;
 
     public ScenarioEditWindow(string routeId, Scenario scenario)
     {
@@ -86,8 +87,38 @@ public partial class ScenarioEditWindow : Window
         ViewModel.Scenario = scenario;
         VehicleAvailibility.ClearTable();
         ReadScenario();
+        Closed += On_ScenarioEditWindow_Closed;
+    }
+    private void On_ScenarioEditWindow_Closed(object sender, EventArgs e)
+    {
+        Dispose();
     }
 
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+
+        if (disposing)
+        {
+            if (ScanCancellationTokenSource is not null)
+            {
+                if (!ScanCancellationTokenSource.IsCancellationRequested)
+                {
+                    ScanCancellationTokenSource.Cancel();
+                }
+                ScanCancellationTokenSource.Dispose();
+                ScanCancellationTokenSource = null;
+            }
+        }
+
+        _disposed = true;
+    }
     public void SelectConsistAndVehicle(int consistIndex, int vehicleIndex)
     {
         pendingConsistIndex = consistIndex;
@@ -417,7 +448,6 @@ public partial class ScenarioEditWindow : Window
             }
         }
 
-        // --- Phase 2: scan .ap archives ---
         if (!abort && !token.IsCancellationRequested && !_isClosing)
         {
             ViewModel.LoadingProgress = 0;
@@ -437,27 +467,25 @@ public partial class ScenarioEditWindow : Window
                         var entryData = new List<Tuple<string, byte[]>>();
                         try
                         {
-                            using (var zipFile = ZipFile.OpenRead(item.value))
-                            {
-                                binEntries = [.. zipFile.Entries.Where(entry =>
+                            using var zipFile = ZipFile.OpenRead(item.value);
+                            binEntries = [.. zipFile.Entries.Where(entry =>
                                     entry.FullName.StartsWith("railvehicles/", StringComparison.InvariantCultureIgnoreCase) &&
                                     entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))];
-                                if (binEntries.Count == 0)
-                                {
-                                    binEntries = zipFile.Entries.Where(entry =>
-                                        entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
-                                }
+                            if (binEntries.Count == 0)
+                            {
+                                binEntries = zipFile.Entries.Where(entry =>
+                                    entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
+                            }
 
-                                basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
-                                foreach (var binEntry in binEntries)
-                                {
-                                    using var entryStream = binEntry.Open();
-                                    using var ms = new MemoryStream();
-                                    entryStream.CopyTo(ms);
-                                    entryData.Add(Tuple.Create(
-                                        Path.Combine(basePath, binEntry.FullName.Replace('/', '\\')),
-                                        ms.ToArray()));
-                                }
+                            basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
+                            foreach (var binEntry in binEntries)
+                            {
+                                using var entryStream = binEntry.Open();
+                                using var ms = new MemoryStream();
+                                entryStream.CopyTo(ms);
+                                entryData.Add(Tuple.Create(
+                                    Path.Combine(basePath, binEntry.FullName.Replace('/', '\\')),
+                                    ms.ToArray()));
                             }
                         }
                         catch (InvalidDataException ide)
@@ -744,19 +772,18 @@ public partial class ScenarioEditWindow : Window
     {
         AvailableVehicle vehicle = (AvailableVehicle)AvailableVehicleListBox.SelectedItem;
         if (vehicle is null) return;
-        VehicleNumberSelectionWindow window = new VehicleNumberSelectionWindow(vehicle.NumberingList, VehicleNumberSelectionWindow.WindowType.List);
+        VehicleNumberSelectionWindow window = new(vehicle.NumberingList, VehicleNumberSelectionWindow.WindowType.List);
         window.ShowDialog();
     }
 
     private void ChangeNumberButton_Click(object sender, RoutedEventArgs e)
     {
-        List<string> list = new List<string>();
-        list.Add(LocoSwap.Language.Resources.numbering_list_not_found);
+        List<string> list = [LocoSwap.Language.Resources.numbering_list_not_found];
         Consist consist = (Consist)ConsistListBox.SelectedItem;
         ScenarioVehicle vehicle = (ScenarioVehicle)VehicleListBox.SelectedItem;
         try
         {
-            AvailableVehicle actualVehicle = new AvailableVehicle(Path.ChangeExtension(vehicle.XmlPath, "bin"));
+            AvailableVehicle actualVehicle = new(Path.ChangeExtension(vehicle.XmlPath, "bin"));
             list = actualVehicle.NumberingList;
         }
         catch (Exception)
@@ -764,7 +791,7 @@ public partial class ScenarioEditWindow : Window
 
         }
 
-        VehicleNumberSelectionWindow window = new VehicleNumberSelectionWindow(list, VehicleNumberSelectionWindow.WindowType.Selection, vehicle.Number);
+        VehicleNumberSelectionWindow window = new(list, VehicleNumberSelectionWindow.WindowType.Selection, vehicle.Number);
         window.ShowDialog();
 
         if (window.DialogResult == true)

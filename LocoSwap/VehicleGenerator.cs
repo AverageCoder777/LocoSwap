@@ -4,11 +4,12 @@ using System.Xml.Linq;
 
 namespace LocoSwap;
 
-class VehicleGenerator
+public sealed class VehicleGenerator
 {
     private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
     public static (XElement Element, ScenarioVehicle Vehicle) GenerateVehicle(XElement prevElem, AvailableVehicle vehicle)
     {
+        ArgumentNullException.ThrowIfNull(prevElem);
         var retVehicle = new ScenarioVehicle();
         retVehicle.CopyFrom(vehicle);
 

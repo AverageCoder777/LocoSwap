@@ -6,7 +6,7 @@ using Serilog;
 
 namespace LocoSwap;
 
-partial class XmlDocumentLoader
+public sealed partial class XmlDocumentLoader
 {
     public static XDocument Load(string path)
     {

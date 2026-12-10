@@ -14,7 +14,7 @@ internal enum LsSerzStatus
     Panic = 5
 }
 
-internal class NativeCargoMetadata
+internal sealed class NativeCargoMetadata
 {
     [JsonPropertyName("capacity")]
     public string Capacity { get; set; } = "0";
@@ -22,7 +22,7 @@ internal class NativeCargoMetadata
     public string AltEncoding { get; set; } = "0000000000000000";
 }
 
-internal class NativeReskinMetadata
+internal sealed class NativeReskinMetadata
 {
     [JsonPropertyName("provider")]
     public string Provider { get; set; } = "";
@@ -32,7 +32,7 @@ internal class NativeReskinMetadata
     public string BlueprintId { get; set; } = "";
 }
 
-internal class VehicleBinMetadata
+internal sealed class VehicleBinMetadata
 {
     [JsonPropertyName("blueprintKind")]
     public string BlueprintKind { get; set; } = "Unknown";
@@ -60,7 +60,7 @@ internal class VehicleBinMetadata
 [JsonSerializable(typeof(VehicleBinMetadata))]
 [JsonSerializable(typeof(NativeCargoMetadata))]
 [JsonSerializable(typeof(NativeReskinMetadata))]
-internal partial class NativeSerzJsonContext : JsonSerializerContext { }
+internal sealed partial class NativeSerzJsonContext : JsonSerializerContext { }
 
 internal static partial class NativeSerz
 {
