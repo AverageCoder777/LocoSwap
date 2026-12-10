@@ -4,9 +4,11 @@ Utility to swap rolling stock of DTG's Train Simulator Classic scenarios.
 App icon legal mention :
 [Architecture et ville icônes créées par Freepik - Flaticon](https://www.flaticon.com/fr/icones-gratuites/architecture-et-ville)
 
-## Build
+A fork version translated to .NET11/C#15 and the Windows 11 design. Multiple code optimizations have been performed, and own rust bin file parser has been added, which runs many times faster than the original TSC serz.exe.
 
-Requires .NET 11 SDK (or newer) for clean (non-contained) version.
+## Build for non-contained non-publish versions
+
+Requires .NET 11 SDK (or newer).
 
 ```powershell
 dotnet build LocoSwap\LocoSwap.csproj -c Release
