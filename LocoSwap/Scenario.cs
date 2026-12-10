@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -57,7 +58,7 @@ public class Scenario : ModelBase
     {
         get
         {
-            ScenarioDb.ScenarioCompletion completionFromSDB = ScenarioDb.getScenarioDbInfos(RouteId, Id);
+            ScenarioDb.ScenarioCompletion completionFromSDB = ScenarioDb.GetScenarioDbInfos(RouteId, Id);
             if (completionFromSDB == ScenarioDb.ScenarioCompletion.CompletedSuccessfully || completionFromSDB == ScenarioDb.ScenarioCompletion.CompletedFailed)
             {
                 return completionFromSDB;
@@ -70,7 +71,7 @@ public class Scenario : ModelBase
     {
         get
         {
-            if (ScenarioDb.DbState == ScenarioDb.DBState.Loading)
+            if (ScenarioDb.DbState == ScenarioDb.State.Loading)
             {
                 return Language.Resources.loading;
             }
@@ -215,8 +216,6 @@ public class Scenario : ModelBase
 
             Name = Language.Resources.error_cannot_read_scenario;
         }
-
-        // Scenario infos extra-XML
         try
         {
             string potentialSavePath = Path.Combine(ScenarioDirectory, "CurrentSave.bin");
@@ -225,7 +224,7 @@ public class Scenario : ModelBase
                 LastPlayed = File.GetLastWriteTime(potentialSavePath);
             }
 
-            CompletionFromLocalDb = route.LocalScenarioDb.ContainsKey(id) ? route.LocalScenarioDb[id] : ScenarioDb.ScenarioCompletion.NotInDB;
+            CompletionFromLocalDb = route.LocalScenarioDb.TryGetValue(id, out ScenarioDb.ScenarioCompletion value) ? value : ScenarioDb.ScenarioCompletion.NotInDB;
         }
         catch (Exception e)
         {
@@ -256,7 +255,7 @@ public class Scenario : ModelBase
             try
             {
                 using ZipArchive apFile = ZipFile.OpenRead(ApFileName);
-                ZipArchiveEntry binEntry = apFile.Entries.FirstOrDefault(entry => entry.FullName == "Scenarios/" + Id + "/Scenario.bin") ?? throw new Exception("Unable to load scenario: bin file not found within .ap file " + ApFileName + " and Id " + Id);
+                ZipArchiveEntry binEntry = apFile.Entries.FirstOrDefault(entry => entry.FullName == "Scenarios/" + Id + "/Scenario.bin") ?? throw new FileNotFoundException("Unable to load scenario: bin file not found within .ap file " + ApFileName + " and Id " + Id);
                 string extractPath = Path.Combine(Utilities.GetTempDir(), "Scenario.bin");
                 binEntry.ExtractToFile(extractPath, true);
                 scenarioBinDir = Utilities.GetTempDir();
@@ -273,7 +272,7 @@ public class Scenario : ModelBase
         progress?.Report(100);
     }
 
-    public List<Consist> GetConsists(IProgress<int> progress = null)
+    public Collection<Consist> GetConsists(IProgress<int> progress = null)
     {
         progress?.Report(0);
 
@@ -281,7 +280,7 @@ public class Scenario : ModelBase
 
         VehiclesInvolvedInConsistOperation = ScenarioXml.XPathSelectElements("//cConsistOperations/DeltaTarget/cDriverInstructionTarget/RailVehicleNumber/e").Select(x => x.Value).ToArray();
 
-        List<Consist> ret = new List<Consist>();
+        Collection<Consist> ret = [];
         IEnumerable<XElement> consists = ScenarioXml.Root.Descendants("cConsist");
         foreach (var consistRow in consists.Select((value, i) => (value, i)))
         {
@@ -334,10 +333,10 @@ public class Scenario : ModelBase
                 {
                     flipped = flippedElement.Value == "1";
                 }
-                IEnumerable<XElement> positions = vehicle.Descendants("Position");
-                float length = Math.Abs(float.Parse(positions.ElementAt(0).Value, CultureInfo.InvariantCulture) - float.Parse(positions.ElementAt(1).Value, CultureInfo.InvariantCulture));
+                var positions = vehicle.Descendants("Position").ToArray();
+                float length = Math.Abs(float.Parse(positions[0].Value, CultureInfo.InvariantCulture) - float.Parse(positions[1].Value, CultureInfo.InvariantCulture));
 
-                ScenarioVehicle v = new ScenarioVehicle(vehicleIdx, provider, product, path, vehicleName, number, flipped, length, VehiclesInvolvedInConsistOperation.Contains(number))
+                ScenarioVehicle v = new(vehicleIdx, provider, product, path, vehicleName, number, flipped, length, VehiclesInvolvedInConsistOperation.Contains(number))
                 {
                     Type = type
                 };
@@ -425,9 +424,9 @@ public class Scenario : ModelBase
         do
         {
             id = idRandom.Next(100000000, 999999999);
-        } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString()));
+        } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString(CultureInfo.InvariantCulture)));
 
-        entry.SetAttributeValue(Namespace + "id", id.ToString());
+        entry.SetAttributeValue(Namespace + "id", id.ToString(CultureInfo.InvariantCulture));
         XElement providerElement = new("Provider");
         providerElement.SetAttributeValue(Namespace + "type", "cDeltaString");
         providerElement.SetValue(provider);
@@ -443,8 +442,9 @@ public class Scenario : ModelBase
 
     public void ReplaceVehicle(int consistIdx, int vehicleIdx, AvailableVehicle newVehicle)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new Exception("Vehicle not found");
+        ArgumentNullException.ThrowIfNull(newVehicle);
+        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
         XElement blueprintID = vehicle.Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
         var origBlueprintID = blueprintID.Element("BlueprintID").Value;
         blueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider").SetValue(newVehicle.Provider);
@@ -468,7 +468,7 @@ public class Scenario : ModelBase
             reskinBlueprintID.Element("BlueprintID").SetValue("");
         }
 
-        XElement cElement = vehicle.Descendants().FirstOrDefault(element => element.Name == "cWagon" || element.Name == "cEngine" || element.Name == "cTender") ?? throw new Exception("Cannot find cWagon or cEngine element!");
+        XElement cElement = vehicle.Descendants().FirstOrDefault(element => element.Name == "cWagon" || element.Name == "cEngine" || element.Name == "cTender") ?? throw new InvalidOperationException("Cannot find cWagon or cEngine element!");
         if (cElement.Name == "cEngine" && newVehicle.Type != VehicleType.Engine)
         {
             cElement.Elements()
@@ -520,9 +520,9 @@ public class Scenario : ModelBase
             do
             {
                 id = idRandom.Next(100000000, 999999999);
-            } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString()));
+            } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString(CultureInfo.InvariantCulture)));
             XElement cEngineSimContainer = new XElement("cEngineSimContainer");
-            cEngineSimContainer.SetAttributeValue(Namespace + "id", id.ToString());
+            cEngineSimContainer.SetAttributeValue(Namespace + "id", id.ToString(CultureInfo.InvariantCulture));
             vehicle.Element("Component").Add(cEngineSimContainer);
         }
         else if (newVehicle.Type == VehicleType.Tender && cElement.Name != "cTender")
@@ -611,7 +611,7 @@ public class Scenario : ModelBase
                             sDriverFrontEndDetails.Element("LocoBP").Descendants("BlueprintID").First().Value = newVehicle.BlueprintId;
                             sDriverFrontEndDetails.Element("LocoAuthor").Value = newVehicle.Provider;
                             string newVehicleXmlPath = newVehicle.XmlPath;
-                            sDriverFrontEndDetails.Element("FilePath").Value = newVehicleXmlPath.Substring(0, newVehicleXmlPath.LastIndexOf('\\'));
+                            sDriverFrontEndDetails.Element("FilePath").Value = newVehicleXmlPath[..newVehicleXmlPath.LastIndexOf('\\', StringComparison.Ordinal)];
                         }
                     }
                 }
@@ -627,8 +627,8 @@ public class Scenario : ModelBase
 
     public void ChangeVehicleNumber(int consistIdx, int vehicleIdx, string newNumber)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new Exception("Vehicle not found");
+        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
         XElement uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
 
         string originalNumber = uniqueNumber.Value;
@@ -654,10 +654,10 @@ public class Scenario : ModelBase
         }
 
         var cConsistOperations = ScenarioXml.Root.Descendants("cConsistOperations");
-        var operationTargetNumbers = from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
+        var operationTargetNumbers = (from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
                                      where item.Value == originalNumber
-                                     select item;
-        Log.Debug("{0} matching instructions found", operationTargetNumbers.Count());
+                                     select item).ToList();
+        Log.Debug("{0} matching instructions found", operationTargetNumbers.Count);
         foreach (XElement e in operationTargetNumbers)
         {
             e.Value = newNumber;
@@ -668,8 +668,8 @@ public class Scenario : ModelBase
 
     public void ChangeVehicleFlipped(int consistIdx, int vehicleIdx, bool flipped)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new Exception("Vehicle not found");
+        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
         XElement flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
         if (flippedElement is null)
         {
@@ -682,7 +682,8 @@ public class Scenario : ModelBase
 
     public ScenarioVehicle InsertVehicle(int consistIdx, int insertPos, AvailableVehicle vehicle)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
+        ArgumentNullException.ThrowIfNull(vehicle);
+        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
         XElement vehicles = consist.Element("RailVehicles");
 
         bool atEnd = insertPos >= vehicles.Elements("cOwnedEntity").Count();
@@ -690,7 +691,7 @@ public class Scenario : ModelBase
         var insert = VehicleGenerator.GenerateVehicle(
             atEnd ? vehicles.Elements("cOwnedEntity").Last() : vehicles.Elements("cOwnedEntity").ElementAt(insertPos),
             vehicle);
-        var elem = insert.Item1;
+        var elem = insert.Element;
         elem.Attribute(XNamespace.Xmlns + "d").Remove();
 
         if (atEnd)
@@ -728,11 +729,11 @@ public class Scenario : ModelBase
 
     public void RemoveVehicle(int consistIdx, int vehicleIdx)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new Exception("Consist not found");
+        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
         XElement vehicles = consist.Element("RailVehicles");
         if (vehicles.Elements("cOwnedEntity").Count() <= vehicleIdx)
         {
-            throw new Exception("Vehicle index out of range");
+            throw new InvalidOperationException("Vehicle index out of range");
         }
         var elem = vehicles.Elements("cOwnedEntity").ElementAt(vehicleIdx);
         var uniqueNumber = elem.Descendants("UniqueNumber").FirstOrDefault();
@@ -758,10 +759,10 @@ public class Scenario : ModelBase
         }
 
         var cConsistOperations = ScenarioXml.Root.Descendants("cConsistOperations");
-        var operationTargetNumbers = from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
+        var operationTargetNumbers = (from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
                                      where item.Value == originalNumber
-                                     select item;
-        Log.Debug("{0} matching instructions found", operationTargetNumbers.Count());
+                                     select item).ToList();
+        Log.Debug("{0} matching instructions found", operationTargetNumbers.Count);
         foreach (XElement e in operationTargetNumbers)
         {
             e.Remove();
@@ -784,13 +785,13 @@ public class Scenario : ModelBase
                 string targetDir = Path.GetFullPath(Path.Combine(destDir, "Scenarios", Id));
                 foreach (ZipArchiveEntry entry in apFile.Entries)
                 {
-                    if (entry.FullName.StartsWith(prefix) && !string.IsNullOrEmpty(entry.Name))
+                    if (entry.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(entry.Name))
                     {
                         string relativePath = entry.FullName.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar);
                         string destPath = Path.GetFullPath(Path.Combine(targetDir, relativePath));
                         if (!destPath.StartsWith(targetDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         {
-                            throw new Exception("Unsafe path in archive entry: " + entry.FullName);
+                            throw new InvalidDataException("Unsafe path in archive entry: " + entry.FullName);
                         }
                         Directory.CreateDirectory(Path.GetDirectoryName(destPath));
                         entry.ExtractToFile(destPath, true);
@@ -799,13 +800,13 @@ public class Scenario : ModelBase
             }
             catch (Exception)
             {
-                throw new Exception("Unable to save scenario: something went wrong while trying to extract the scenario from its .ap file");
+                throw new InvalidDataException("Unable to save scenario: something went wrong while trying to extract the scenario from its .ap file");
             }
             ApFileName = "";
         }
 
         string propertiesXmlPath = Path.Combine(Utilities.GetTempDir(), "ScenarioProperties.xml");
-        XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+        XmlWriterSettings xmlWriterSettings = new()
         {
             Indent = true,
             IndentChars = "\t",
@@ -819,7 +820,7 @@ public class Scenario : ModelBase
             IEnumerable<XElement> displayNameLanguageNodes = ScenarioProperties.XPathSelectElements("/cScenarioProperties/DisplayName/Localisation-cUserLocalisedString/*");
             foreach (XElement displayNameLanguageNode in displayNameLanguageNodes)
             {
-                if (displayNameLanguageNode.Name != "Key" && !string.IsNullOrEmpty(displayNameLanguageNode.Value) && !displayNameLanguageNode.Value.EndsWith(Settings.Default.ScenarioNameSuffix))
+                if (displayNameLanguageNode.Name != "Key" && !string.IsNullOrEmpty(displayNameLanguageNode.Value) && !displayNameLanguageNode.Value.EndsWith(Settings.Default.ScenarioNameSuffix, StringComparison.Ordinal))
                 {
                     displayNameLanguageNode.SetValue(displayNameLanguageNode.Value + " " + Settings.Default.ScenarioNameSuffix);
                 }

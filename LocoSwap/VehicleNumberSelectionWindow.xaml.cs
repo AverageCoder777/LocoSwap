@@ -13,9 +13,9 @@ public partial class VehicleNumberSelectionWindow : Window
     }
     internal class ViewModel : ModelBase
     {
-        private bool _isSelection = false;
+        private bool _isSelection;
         private string _number = "";
-        public ObservableCollection<string> CandidateNumbers { get; set; } = new ObservableCollection<string>();
+        public ObservableCollection<string> CandidateNumbers { get; set; } = [];
 
         public bool IsSelection
         {
@@ -38,9 +38,10 @@ public partial class VehicleNumberSelectionWindow : Window
     }
     public VehicleNumberSelectionWindow(IEnumerable<string> numbers, WindowType type, string previousNumber = "")
     {
+        ArgumentNullException.ThrowIfNull(numbers);
         Model = new ViewModel();
         InitializeComponent();
-        this.DataContext = Model;
+        DataContext = Model;
 
         Model.IsSelection = type == WindowType.Selection;
         foreach (string number in numbers)

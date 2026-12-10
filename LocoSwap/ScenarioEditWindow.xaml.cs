@@ -7,14 +7,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Text;
+using System.Globalization;
 using LocoSwap.Properties;
 using Serilog;
 
 namespace LocoSwap;
 
-/// <summary>
-/// Interaction logic for ScenarioEditWindow.xaml
-/// </summary>
 public partial class ScenarioEditWindow : Window
 {
     internal class ScenarioViewModel : ModelBase
@@ -37,18 +36,18 @@ public partial class ScenarioEditWindow : Window
             get => _loadingInformation;
             set => SetProperty(ref _loadingInformation, value);
         }
-        private int _loadingProgress = 0;
+        private int _loadingProgress;
         public int LoadingProgress
         {
             get => _loadingProgress;
             set
             {
                 SetProperty(ref _loadingProgress, value);
-                OnPropertyChanged(new PropertyChangedEventArgs("LoadingGridVisibility"));
-                OnPropertyChanged(new PropertyChangedEventArgs("SaveButtonEnabled"));
+                OnPropertyChanged(new PropertyChangedEventArgs(nameof(LoadingGridVisibility)));
+                OnPropertyChanged(new PropertyChangedEventArgs(nameof(SaveButtonEnabled)));
             }
         }
-        private bool _vehicleScanInProgress = false;
+        private bool _vehicleScanInProgress;
         public Visibility LoadingGridVisibility
         {
             get => LoadingProgress < 100 ? Visibility.Visible : Visibility.Hidden;
@@ -63,14 +62,14 @@ public partial class ScenarioEditWindow : Window
             set => SetProperty(ref _vehicleScanInProgress, value);
         }
 
-        public ObservableCollection<Consist> Consists { get; set; } = new ObservableCollection<Consist>();
-        public ObservableCollection<ScenarioVehicle> Vehicles { get; set; } = new ObservableCollection<ScenarioVehicle>();
-        public ObservableCollection<DirectoryItem> Directories { get; set; } = new ObservableCollection<DirectoryItem>();
-        public ObservableCollection<AvailableVehicle> AvailableVehicles { get; set; } = new ObservableCollection<AvailableVehicle>();
+        public ObservableCollection<Consist> Consists { get; set; } = [];
+        public ObservableCollection<ScenarioVehicle> Vehicles { get; set; } = [];
+        public ObservableCollection<DirectoryItem> Directories { get; set; } = [];
+        public ObservableCollection<AvailableVehicle> AvailableVehicles { get; set; } = [];
     }
 
-    private string RouteId;
-    private ScenarioViewModel ViewModel;
+    private readonly string RouteId;
+    private readonly ScenarioViewModel ViewModel;
     private int? pendingConsistIndex;
     private int? pendingVehicleIndex;
     private CancellationTokenSource ScanCancellationTokenSource;
@@ -155,9 +154,9 @@ public partial class ScenarioEditWindow : Window
             var readConsistsTask = Task.Run(() =>
             {
                 ViewModel.Scenario.ReadScenario(progress);
-                List<Consist> ret = ViewModel.Scenario.GetConsists(progress);
+                var ret = ViewModel.Scenario.GetConsists(progress);
 
-                SafeDispatcherInvoke((Action)delegate
+                SafeDispatcherInvoke(delegate
                 {
                     if (_isClosing) return;
                     ViewModel.Consists.Clear();
@@ -177,7 +176,7 @@ public partial class ScenarioEditWindow : Window
                 };
                 rootNode.PopulateSubDirectories();
 
-                SafeDispatcherInvoke((Action)delegate
+                SafeDispatcherInvoke(delegate
                 {
                     if (_isClosing) return;
                     foreach (DirectoryItem item in rootNode.SubDirectories)
@@ -344,17 +343,16 @@ public partial class ScenarioEditWindow : Window
 
         List<string> files;
         List<string> apFiles;
-        try { files = Utilities.EnumerateFilesRecursive(path, "*.bin").ToList(); }
-        catch (Exception ex) { Log.Error(ex, "Failed to enumerate .bin files under {0}", path); files = new List<string>(); }
-        files = files.Where(f => f.IndexOf("RailVehicles", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-        try { apFiles = Utilities.EnumerateFilesRecursive(path, "*.ap").ToList(); }
-        catch (Exception ex) { Log.Error(ex, "Failed to enumerate .ap files under {0}", path); apFiles = new List<string>(); }
+        try { files = [.. Utilities.EnumerateFilesRecursive(path, "*.bin")]; }
+        catch (Exception ex) { Log.Error(ex, "Failed to enumerate .bin files under {0}", path); files = []; }
+        files = [.. files.Where(f => f.Contains("RailVehicles", StringComparison.OrdinalIgnoreCase))];
+        try { apFiles = [.. Utilities.EnumerateFilesRecursive(path, "*.ap")]; }
+        catch (Exception ex) { Log.Error(ex, "Failed to enumerate .ap files under {0}", path); apFiles = []; }
 
         var foundVehicles = new ConcurrentQueue<AvailableVehicle>();
         bool abort = false;
         int dop = Math.Max(1, Math.Min(8, Environment.ProcessorCount));
 
-        // --- Phase 1: scan loose .bin files ---
         if (!abort && !token.IsCancellationRequested && !_isClosing)
         {
             ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_bin_files;
@@ -370,7 +368,7 @@ public partial class ScenarioEditWindow : Window
                         try
                         {
                             if (token.IsCancellationRequested) return;
-                            var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                            var binPath = fullBin.Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
                             try
                             {
                                 Log.Debug("Try: {0}", binPath);
@@ -408,7 +406,7 @@ public partial class ScenarioEditWindow : Window
                 abort = true;
             }
 
-            if (foundVehicles.Count > 0 && !_isClosing)
+            if (!foundVehicles.IsEmpty && !_isClosing)
             {
                 var batch = new List<AvailableVehicle>();
                 while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
@@ -431,7 +429,7 @@ public partial class ScenarioEditWindow : Window
                 {
                     foreach (var item in apFiles.Select((value, i) => (value, i)))
                     {
-                        if (token.IsCancellationRequested) throw new OperationCanceledException(token);
+                        token.ThrowIfCancellationRequested();
 
                         Log.Debug("Trying ap file {0}", item.value);
                         List<ZipArchiveEntry> binEntries;
@@ -441,26 +439,24 @@ public partial class ScenarioEditWindow : Window
                         {
                             using (var zipFile = ZipFile.OpenRead(item.value))
                             {
-                                binEntries = zipFile.Entries.Where(entry =>
-                                    entry.FullName.ToLowerInvariant().StartsWith("railvehicles/") &&
-                                    entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
-                                if (!binEntries.Any())
+                                binEntries = [.. zipFile.Entries.Where(entry =>
+                                    entry.FullName.StartsWith("railvehicles/", StringComparison.InvariantCultureIgnoreCase) &&
+                                    entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))];
+                                if (binEntries.Count == 0)
                                 {
                                     binEntries = zipFile.Entries.Where(entry =>
                                         entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
                                 }
 
-                                basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "");
+                                basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
                                 foreach (var binEntry in binEntries)
                                 {
-                                    using (var entryStream = binEntry.Open())
-                                    using (var ms = new MemoryStream())
-                                    {
-                                        entryStream.CopyTo(ms);
-                                        entryData.Add(Tuple.Create(
-                                            Path.Combine(basePath, binEntry.FullName.Replace('/', '\\')),
-                                            ms.ToArray()));
-                                    }
+                                    using var entryStream = binEntry.Open();
+                                    using var ms = new MemoryStream();
+                                    entryStream.CopyTo(ms);
+                                    entryData.Add(Tuple.Create(
+                                        Path.Combine(basePath, binEntry.FullName.Replace('/', '\\')),
+                                        ms.ToArray()));
                                 }
                             }
                         }
@@ -512,7 +508,7 @@ public partial class ScenarioEditWindow : Window
 
                         await Task.WhenAll(entryTasks).ConfigureAwait(false);
 
-                        if (foundVehicles.Count > 0 && !_isClosing)
+                        if (!foundVehicles.IsEmpty && !_isClosing)
                         {
                             var batch = new List<AvailableVehicle>();
                             while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
@@ -540,7 +536,7 @@ public partial class ScenarioEditWindow : Window
             }
         }
 
-        if (foundVehicles.Count > 0 && !_isClosing)
+        if (!foundVehicles.IsEmpty && !_isClosing)
         {
             var batch = new List<AvailableVehicle>();
             while (foundVehicles.TryDequeue(out var v)) batch.Add(v);
@@ -563,7 +559,6 @@ public partial class ScenarioEditWindow : Window
         }
         catch { }
 
-        // Re-enable sorting and refresh the view once.
         try
         {
             if (availableVehiclesSource is not null)
@@ -832,16 +827,21 @@ public partial class ScenarioEditWindow : Window
         ScanCancellationTokenSource?.Cancel();
     }
 
+    private static readonly CompositeFormat MsgVehicleAlreadyInRulesFormat =
+    CompositeFormat.Parse(LocoSwap.Language.Resources.msg_vehicle_already_in_rules);
+    private static readonly CompositeFormat MsgCannotLoadVehicleFormat =
+    CompositeFormat.Parse(LocoSwap.Language.Resources.msg_cannot_load_vehicle);
+
     private void AddToRules(bool overwriteWithoutPrompting)
     {
-        List<ScenarioVehicle> targetVehicleList = new List<ScenarioVehicle>();
+        List<ScenarioVehicle> targetVehicleList = [];
         foreach (ScenarioVehicle vehicle in VehicleListBox.SelectedItems)
         {
             if (targetVehicleList.Contains(vehicle)) continue;
             if (!overwriteWithoutPrompting && Settings.Default.Preset.Contains(vehicle.XmlPath))
             {
                 var result = MessageBox.Show(
-                    string.Format(LocoSwap.Language.Resources.msg_vehicle_already_in_rules, vehicle.Name),
+                    string.Format(CultureInfo.CurrentCulture, MsgVehicleAlreadyInRulesFormat, vehicle.Name),
                     LocoSwap.Language.Resources.msg_message,
                     MessageBoxButton.YesNoCancel,
                     MessageBoxImage.Question);
@@ -918,8 +918,8 @@ public partial class ScenarioEditWindow : Window
 
     private void PresetWindow_ApplyClicked(object sender, EventArgs e)
     {
-        List<SwapPresetItem> selectedPresetRules = PresetWindow.SelectedItems;
-        Dictionary<string, AvailableVehicle> availableVehicles = new Dictionary<string, AvailableVehicle>();
+        var selectedPresetRules = PresetWindow.SelectedItems;
+        Dictionary<string, AvailableVehicle> availableVehicles = [];
         foreach (var item in selectedPresetRules)
         {
             var binPath = Path.ChangeExtension(item.NewXmlPath, "bin");
@@ -930,7 +930,7 @@ public partial class ScenarioEditWindow : Window
             catch (Exception)
             {
                 MessageBox.Show(
-                    string.Format(LocoSwap.Language.Resources.msg_cannot_load_vehicle, item.NewName),
+                    string.Format(CultureInfo.CurrentCulture, MsgCannotLoadVehicleFormat, item.NewName),
                     LocoSwap.Language.Resources.msg_error,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -941,7 +941,7 @@ public partial class ScenarioEditWindow : Window
         {
             foreach (ScenarioVehicle vehicle in consist.Vehicles)
             {
-                var rule = selectedPresetRules.Where((item) => item.TargetXmlPath.Equals(vehicle.XmlPath, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                var rule = selectedPresetRules.FirstOrDefault((item) => item.TargetXmlPath.Equals(vehicle.XmlPath, StringComparison.OrdinalIgnoreCase));
                 if (rule is null) continue;
                 vehicle.CopyFrom(availableVehicles[rule.NewXmlPath]);
                 ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, availableVehicles[rule.NewXmlPath]);
@@ -1004,22 +1004,19 @@ public partial class ScenarioEditWindow : Window
                 {
                     identifier = vehicle.XmlPath;
                 }
-                if (!dict.ContainsKey(identifier))
-                {
-                    dict.Add(identifier, vehicle);
-                }
+                dict.TryAdd(identifier, vehicle);
             }
         }
-        List<ScenarioVehicle> list = new List<ScenarioVehicle>();
+        List<ScenarioVehicle> list = [];
         foreach (KeyValuePair<string, ScenarioVehicle> kvpair in dict)
         {
             list.Add(kvpair.Value);
         }
-        AllVehiclesWindow window = new AllVehiclesWindow(list);
+        AllVehiclesWindow window = new(list);
         window.ShowDialog();
     }
 
-    private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void Window_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key >= Key.A && e.Key <= Key.Z)
         {
@@ -1029,7 +1026,7 @@ public partial class ScenarioEditWindow : Window
 
             foreach (DirectoryItem dir in DirectoryTree.Items)
             {
-                if (dir.Name.ToLowerInvariant()[0] == ch)
+                if (dir.Name.Length > 0 && char.ToLowerInvariant(dir.Name[0]) == ch)
                 {
                     dir.IsSelected = true;
                     TreeViewItem tvi = DirectoryTree.ItemContainerGenerator.ContainerFromItem(dir) as TreeViewItem;
@@ -1052,7 +1049,7 @@ public partial class ScenarioEditWindow : Window
 
     private void ApplyAllRules(bool onlyOnMissingStock)
     {
-        Dictionary<string, AvailableVehicle> availableVehicles = new Dictionary<string, AvailableVehicle>();
+        Dictionary<string, AvailableVehicle> availableVehicles = [];
 
         foreach (Consist consist in ViewModel.Consists)
         {
@@ -1077,7 +1074,7 @@ public partial class ScenarioEditWindow : Window
                                 catch (Exception)
                                 {
                                     MessageBox.Show(
-                                        string.Format(LocoSwap.Language.Resources.msg_cannot_load_vehicle, item.NewName),
+                                        string.Format(CultureInfo.CurrentCulture, MsgCannotLoadVehicleFormat, item.NewName),
                                         LocoSwap.Language.Resources.msg_error,
                                         MessageBoxButton.OK, MessageBoxImage.Warning);
                                     return;
@@ -1096,11 +1093,11 @@ public partial class ScenarioEditWindow : Window
         }
     }
 
-    public void AvailableVehiclesFilter_TextChanged(object sender, TextChangedEventArgs e)
+    public void AvailableVehiclesFilterTextChanged(object sender, TextChangedEventArgs e)
     {
         CollectionViewSource.GetDefaultView(AvailableVehicleListBox.ItemsSource).Refresh();
     }
-    public void OpenManual_Click(object sender, RoutedEventArgs e)
+    public void OpenManualClick(object sender, RoutedEventArgs e)
     {
         Utilities.OpenManual();
     }

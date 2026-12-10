@@ -6,7 +6,7 @@ namespace LocoSwap;
 
 public static class ScenarioDb
 {
-    public enum DBState
+    public enum State
     {
         Loading,
         Loaded,
@@ -24,18 +24,18 @@ public static class ScenarioDb
 
     // Represents the scenario completion infos as found in the SDBCache.bin TS file
     // The first key is the route UUID, the second is the scenario UUID
-    private static readonly object _dbLock = new object();
+    private static readonly Lock _dbLock = new();
     private static Dictionary<string, Dictionary<string, ScenarioCompletion>> scenarioDb =
         [];
 
-    private static DBState _dbState = DBState.Init;
-    public static DBState DbState
+    private static State _dbState = State.Init;
+    public static State DbState
     {
         get { lock (_dbLock) { return _dbState; } }
         set { lock (_dbLock) { _dbState = value; } }
     }
 
-    public static ScenarioCompletion getScenarioDbInfos(string routeId, string scenarioId)
+    public static ScenarioCompletion GetScenarioDbInfos(string routeId, string scenarioId)
     {
         lock (_dbLock)
         {
@@ -45,7 +45,7 @@ public static class ScenarioDb
             {
                 return completion;
             }
-            return _dbState == DBState.Loaded ? ScenarioCompletion.NotInDB : ScenarioCompletion.Unknown;
+            return _dbState == State.Loaded ? ScenarioCompletion.NotInDB : ScenarioCompletion.Unknown;
         }
     }
 
@@ -67,16 +67,16 @@ public static class ScenarioDb
         Log.Debug("ParseScenarioDb invoked");
         lock (_dbLock)
         {
-            if (_dbState == DBState.Loading)
+            if (_dbState == State.Loading)
             {
                 Log.Debug("SDB Already loading : abort");
                 return;
             }
-            _dbState = DBState.Loading;
+            _dbState = State.Loading;
         }
 
         var newDb = new Dictionary<string, Dictionary<string, ScenarioCompletion>>();
-        DBState newState = DBState.Error;
+        State newState = State.Error;
 
         string dbPath = Path.Combine(Properties.Settings.Default.TsPath, "Content", "SDBCache.bin");
         if (File.Exists(dbPath))
@@ -87,7 +87,7 @@ public static class ScenarioDb
                 try
                 {
                     using (FileStream origStream = File.OpenRead(xmlScenarioDbPath))
-                    using (CleanTextReader streamReader = new CleanTextReader(origStream))
+                    using (CleanTextReader streamReader = new(origStream))
                     using (XmlReader XReaderSDB = XmlReader.Create(streamReader))
                     {
                         // Browse scenarios
@@ -108,34 +108,33 @@ public static class ScenarioDb
                             XReaderSDB.Read();
 
                             // Add completion status to our internal DB
-                            if (!newDb.ContainsKey(routeId))
+                            if (!newDb.TryGetValue(routeId, out var routeScenarios))
                             {
-                                newDb[routeId] = new Dictionary<string, ScenarioCompletion>();
+                                routeScenarios = [];
+                                newDb[routeId] = routeScenarios;
                             }
-                            newDb[routeId][scenarioId] = parseCompletion(XReaderSDB.Value);
+                            routeScenarios[scenarioId] = parseCompletion(XReaderSDB.Value);
                         }
                     }
-                    newState = DBState.Loaded;
-
-                    // Uncompressed DB can be quite large, we delete it now instead of waiting for the next LocoSwap launch
+                    newState = State.Loaded;
                     try { File.Delete(xmlScenarioDbPath); } catch (Exception ex) { Log.Warning(ex, "Could not delete temporary SDB xml"); }
                 }
                 catch (Exception ex)
                 {
                     Log.Warning(ex, "Error parsing SDB xml");
-                    newState = DBState.Error;
+                    newState = State.Error;
                 }
             }
             catch (Exception ex)
             {
                 Log.Warning(ex, "Error reading SDB");
-                newState = DBState.Error;
+                newState = State.Error;
             }
         }
         else
         {
             Log.Debug("SDBCache.bin not found");
-            newState = DBState.Error;
+            newState = State.Error;
         }
 
         lock (_dbLock)
@@ -166,17 +165,8 @@ public static class ScenarioDb
     }
 }
 
-
-
-/**
- * Thanks to https://stackoverflow.com/a/38155562, we have a nice XML cleaner
- */
-internal class CleanTextReader : StreamReader
+internal class CleanTextReader(Stream stream) : StreamReader(stream, System.Text.Encoding.UTF8)
 {
-    public CleanTextReader(Stream stream) : base(stream, System.Text.Encoding.UTF8)
-    {
-    }
-
     public override int Read()
     {
         var val = base.Read();

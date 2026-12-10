@@ -5,25 +5,21 @@ using Serilog;
 
 namespace LocoSwap;
 
-/// <summary>
-/// Interaction logic for SettingsWindow.xaml
-/// </summary>
+public class LanguageListItem
+{
+    public string Name { get; set; }
+    public string Value { get; set; }
+}
+
+public class ThemeListItem
+{
+    public string Name { get; set; }
+    public string Value { get; set; }
+}
 public partial class SettingsWindow : Window
 {
-    public class LanguageListItem
-    {
-        public string Name { get; set; }
-        public string Value { get; set; }
-    }
-
-    public class ThemeListItem
-    {
-        public string Name { get; set; }
-        public string Value { get; set; }
-    }
-
-    public ObservableCollection<LanguageListItem> LanguageList { get; } = new ObservableCollection<LanguageListItem>();
-    public ObservableCollection<ThemeListItem> ThemeList { get; } = new ObservableCollection<ThemeListItem>();
+    public ObservableCollection<LanguageListItem> LanguageList { get; } = [];
+    public ObservableCollection<ThemeListItem> ThemeList { get; } = [];
 
     public SettingsWindow()
     {
@@ -95,7 +91,7 @@ public partial class SettingsWindow : Window
     private void LanguageComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         Log.Debug("Change language to {0}", Settings.Default.Language);
-        var app = (App)Application.Current;
+        _ = (App)Application.Current;
         App.SetLanguageDictionary();
     }
 
@@ -107,14 +103,14 @@ public partial class SettingsWindow : Window
             Settings.Default.Theme = theme;
             Application.Current.ThemeMode = theme switch
             {
-                "Light" => System.Windows.ThemeMode.Light,
-                "Dark" => System.Windows.ThemeMode.Dark,
-                _ => System.Windows.ThemeMode.System
+                "Light" => ThemeMode.Light,
+                "Dark" => ThemeMode.Dark,
+                _ => ThemeMode.System
             };
         }
     }
 
-    private void Window_Closed(object sender, System.EventArgs e)
+    private void Window_Closed(object sender, EventArgs e)
     {
         Settings.Default.Save();
     }

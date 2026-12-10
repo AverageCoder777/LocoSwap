@@ -48,7 +48,7 @@ static class TsSerializer
         string tempBinPath;
         string tempXmlPath;
 
-        if (!binPath.StartsWith(Utilities.GetTempDir()))
+        if (!binPath.StartsWith(Utilities.GetTempDir(), StringComparison.OrdinalIgnoreCase))
         {
             tempBinPath = Path.Combine(Utilities.GetTempDir(), tempName);
             tempXmlPath = Path.ChangeExtension(tempBinPath, "xml");
@@ -85,7 +85,7 @@ static class TsSerializer
         if (exitCode != 0)
         {
             Log.Warning("serz failed ({ExitCode}): {Stderr}", exitCode, stderr);
-            throw new Exception($"serz failed ({exitCode}): {stderr}");
+            throw new InvalidOperationException($"serz failed ({exitCode}): {stderr}");
         }
         if (!string.IsNullOrWhiteSpace(stderr))
             Log.Warning("serz stderr: {Stderr}", stderr);
@@ -130,7 +130,7 @@ static class TsSerializer
         if (saveOutput.ExitStatus.ExitCode != 0)
         {
             Log.Warning("serz failed ({ExitCode}): {Stderr}", saveOutput.ExitStatus.ExitCode, stderr);
-            throw new Exception($"serz failed ({saveOutput.ExitStatus.ExitCode}): {stderr}");
+            throw new InvalidOperationException($"serz failed ({saveOutput.ExitStatus.ExitCode}): {stderr}");
         }
         if (!string.IsNullOrWhiteSpace(stderr))
             Log.Warning("serz stderr: {Stderr}", stderr);

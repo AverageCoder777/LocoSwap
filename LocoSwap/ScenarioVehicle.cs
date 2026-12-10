@@ -46,6 +46,7 @@ public class ScenarioVehicle : Vehicle
     }
     public void CopyFrom(AvailableVehicle from)
     {
+        ArgumentNullException.ThrowIfNull(from);
         Provider = from.Provider;
         Product = from.Product;
         BlueprintId = from.BlueprintId;

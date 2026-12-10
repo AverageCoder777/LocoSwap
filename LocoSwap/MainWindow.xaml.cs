@@ -327,7 +327,7 @@ public partial class MainWindow : Window
 
     private void ToggleArchiveRoutes_Click(object sender, RoutedEventArgs e)
     {
-        if (ScenarioDb.DbState != ScenarioDb.DBState.Loaded)
+        if (ScenarioDb.DbState != ScenarioDb.State.Loaded)
         {
             MessageBoxResult msgResult = MessageBox.Show(LocoSwap.Language.Resources.archive_without_db_loaded_prompt_message, LocoSwap.Language.Resources.archive_without_db_loaded_prompt_title, MessageBoxButton.YesNoCancel);
             if (msgResult != MessageBoxResult.Yes)
@@ -514,4 +514,6 @@ internal static partial class RegexHelpers
 {
     [GeneratedRegex(@"^(Scenarios/([a-f\d\-]{36})/)ScenarioProperties\.xml$")]
     public static partial Regex ScenarioPropFileRegex();
+    [GeneratedRegex(@"[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u10000-\u10FFFF]")]
+    public static partial Regex InvalidXmlCharsRegex();
 }

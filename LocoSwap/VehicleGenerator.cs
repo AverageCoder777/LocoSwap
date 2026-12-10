@@ -30,7 +30,7 @@ class VehicleGenerator
             VehicleType.Engine => cOwnedEntity.Element("Component").Element("cEngine"),
             VehicleType.Wagon => cOwnedEntity.Element("Component").Element("cWagon"),
             VehicleType.Tender => cOwnedEntity.Element("Component").Element("cTender"),
-            _ => throw new Exception("Unknown vehicle type!"),
+            _ => throw new InvalidDataException("Unknown vehicle type!"),
         };
         typeSpecificElement.Element("UniqueNumber").SetValue(retVehicle.Number);
 

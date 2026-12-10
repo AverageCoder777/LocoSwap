@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace LocoSwap;
 
 class VehicleTemplates
@@ -245,7 +247,7 @@ class VehicleTemplates
             VehicleType.Engine => EngineXml,
             VehicleType.Wagon => WagonXml,
             VehicleType.Tender => TenderXml,
-            _ => throw new Exception("Unknown vehicle type."),
+            _ => throw new InvalidDataException("Unknown vehicle type."),
         };
     }
 }

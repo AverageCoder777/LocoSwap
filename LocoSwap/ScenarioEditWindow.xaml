@@ -368,7 +368,7 @@
                         Content="?"
                         FontWeight="Bold"
                         ToolTip="{x:Static lang:Resources.open_manual}"
-                        Click="OpenManual_Click"/>
+                        Click="OpenManualClick"/>
             </Grid>
         </Grid>
 
@@ -862,7 +862,7 @@
                            Padding="0"/>
                     <TextBox Grid.Column="2"
                              Name="AvailableVehicleFilterTextbox"
-                             TextChanged="AvailableVehiclesFilter_TextChanged"
+                             TextChanged="AvailableVehiclesFilterTextChanged"
                              VerticalContentAlignment="Center"
                              Padding="5,3"/>
                     <Button Grid.Column="4"

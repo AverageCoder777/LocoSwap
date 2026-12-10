@@ -157,9 +157,9 @@ internal static class Utilities
         var lang = Settings.Default.Language;
         if (string.IsNullOrEmpty(lang)) lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
         var convertedLang = "en";
-        if (LangConversionTable.ContainsKey(lang))
+        if (LangConversionTable.TryGetValue(lang, out string value))
         {
-            convertedLang = LangConversionTable[lang];
+            convertedLang = value;
         }
         XElement preferredElement = localisedString.Element(convertedLang);
         if (preferredElement is not null)
@@ -190,17 +190,17 @@ internal static class Utilities
     public static XElement GenerateCGUID()
     {
         var guid = Guid.NewGuid();
-        var ulongs = GetUUIDLongs(guid);
+        var (First, Second) = GetUUIDLongs(guid);
         var cGUID = new XElement("cGUID");
         var UUID = new XElement("UUID");
 
         var e1 = new XElement("e");
         e1.SetAttributeValue(Namespace + "type", "sUInt64");
-        e1.SetValue(ulongs.Item1);
+        e1.SetValue(First);
 
         var e2 = new XElement("e");
         e2.SetAttributeValue(Namespace + "type", "sUInt64");
-        e2.SetValue(ulongs.Item2);
+        e2.SetValue(Second);
 
         UUID.Add(e1, e2);
 
@@ -214,7 +214,7 @@ internal static class Utilities
 
     public static XElement GenerateEntityContainerItem()
     {
-        XElement newNode = new XElement("e");
+        XElement newNode = new("e");
         newNode.SetAttributeValue(Namespace + "numElements", "16");
         newNode.SetAttributeValue(Namespace + "elementType", "sFloat32");
         newNode.SetAttributeValue(Namespace + "precision", "string");
@@ -224,7 +224,7 @@ internal static class Utilities
 
     public static XElement GenerateCargoComponentItem(string val, string altEncoding)
     {
-        XElement newNode = new XElement("e");
+        XElement newNode = new("e");
         newNode.SetAttributeValue(Namespace + "type", "sFloat32");
         newNode.SetAttributeValue(Namespace + "alt_encoding", altEncoding);
         newNode.SetAttributeValue(Namespace + "precision", "string");

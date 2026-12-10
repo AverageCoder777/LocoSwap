@@ -10,26 +10,19 @@ namespace LocoSwap;
 internal readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string ApPath, string PathWithinAp);
 static class VehicleAvailibility
 {
-    private static ConcurrentDictionary<string, VehicleAvailibilityResult> _vehicleTable;
-    private static ConcurrentDictionary<string, string> _vehicleImageTable;
-    private static ConcurrentDictionary<string, string> _vehicleDisplayNameTable;
-    private static ConcurrentDictionary<string, List<string>> _numberingListCache;
 
-    static VehicleAvailibility()
-    {
-        _vehicleTable = new ConcurrentDictionary<string, VehicleAvailibilityResult>();
-        _vehicleImageTable = new ConcurrentDictionary<string, string>();
-        _vehicleDisplayNameTable = new ConcurrentDictionary<string, string>();
-        _numberingListCache = new ConcurrentDictionary<string, List<string>>();
-    }
+    private static readonly ConcurrentDictionary<string, VehicleAvailibilityResult> _vehicleTable = [];
+    private static readonly ConcurrentDictionary<string, string> _vehicleImageTable = [];
+    private static readonly ConcurrentDictionary<string, string> _vehicleDisplayNameTable = [];
+    private static readonly ConcurrentDictionary<string, List<string>> _numberingListCache = [];
 
     public static string GetVehicleImage(Vehicle vehicle)
     {
         var xmlPath = vehicle.XmlPath;
         if (vehicle.IsReskin) xmlPath = vehicle.ReskinXmlPath;
-        if (_vehicleImageTable.ContainsKey(xmlPath))
+        if (_vehicleImageTable.TryGetValue(xmlPath, out string value))
         {
-            return _vehicleImageTable[xmlPath];
+            return value;
         }
 
         var availibility = IsVehicleAvailable(vehicle);
@@ -90,7 +83,7 @@ static class VehicleAvailibility
 
     public static string GetVehicleDisplayName(Vehicle vehicle)
     {
-        if (_vehicleDisplayNameTable.ContainsKey(vehicle.XmlPath)) return _vehicleDisplayNameTable[vehicle.XmlPath];
+        if (_vehicleDisplayNameTable.TryGetValue(vehicle.XmlPath, out string value)) return value;
         Log.Debug("GetVehicleDisplayName: {0} is not in table, looking up..", vehicle.XmlPath);
         var binPath = Path.ChangeExtension(vehicle.XmlPath, "bin");
         try
@@ -115,7 +108,7 @@ static class VehicleAvailibility
         if (!File.Exists(dcsvPath))
         {
             var components = location.Split('\\');
-            if (components.Length < 3) throw new Exception("Numbering list not found");
+            if (components.Length < 3) throw new InvalidDataException("Numbering list not found");
             var apDirectory = Path.Combine(Properties.Settings.Default.TsPath, "Assets", components[0], components[1]);
             var apFiles = Directory.GetFiles(apDirectory, "*.ap", SearchOption.TopDirectoryOnly);
             bool found = false;
@@ -139,7 +132,7 @@ static class VehicleAvailibility
 
                 }
             }
-            if (!found) throw new Exception("Numbering list not found");
+            if (!found) throw new FileNotFoundException("Numbering list not found");
         }
         List<string> list = [];
         XDocument dcsv = XmlDocumentLoader.Load(dcsvPath);
@@ -166,9 +159,9 @@ static class VehicleAvailibility
                 return ret;
             }
         }
-        if (_vehicleTable.ContainsKey(vehicle.XmlPath))
+        if (_vehicleTable.TryGetValue(vehicle.XmlPath, out VehicleAvailibilityResult value))
         {
-            return _vehicleTable[vehicle.XmlPath];
+            return value;
         }
         var xmlPath = vehicle.FullXmlPath;
         var binPath = Path.ChangeExtension(xmlPath, "bin");

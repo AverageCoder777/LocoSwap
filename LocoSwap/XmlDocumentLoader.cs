@@ -1,13 +1,12 @@
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using Serilog;
 
 namespace LocoSwap;
-// A XDocument.Load wrapper that tolerates invalid XML characters
-class XmlDocumentLoader
+
+partial class XmlDocumentLoader
 {
     public static XDocument Load(string path)
     {
@@ -22,10 +21,7 @@ class XmlDocumentLoader
         }
 
         string xmlContent = File.ReadAllText(path, Encoding.UTF8);
-        xmlContent = Regex.Replace(
-            xmlContent,
-            @"[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u10000-\u10FFFF]",
-            string.Empty);
+        xmlContent = RegexHelpers.InvalidXmlCharsRegex().Replace(xmlContent, string.Empty);
 
         return XDocument.Parse(xmlContent);
     }

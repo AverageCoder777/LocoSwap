@@ -8,15 +8,13 @@ namespace LocoSwap;
 public partial class SwapPresetWindow : Window
 {
     public event EventHandler ApplyClicked;
-    public List<SwapPresetItem> SelectedItems
+    public IReadOnlyList<SwapPresetItem> SelectedItems
     {
-        get => PresetList.SelectedItems.Cast<SwapPresetItem>().ToList();
+        get => [.. PresetList.SelectedItems.Cast<SwapPresetItem>()];
     }
     public SwapPresetWindow()
     {
         InitializeComponent();
-
-        // Add filter to PresetList
         CollectionView PresetListview = (CollectionView)CollectionViewSource.GetDefaultView(PresetList.ItemsSource);
         PresetListview.Filter = PresetFilter;
     }
@@ -29,7 +27,7 @@ public partial class SwapPresetWindow : Window
     private void DeleteButton_Click(object sender, RoutedEventArgs e)
     {
         var selected = PresetList.SelectedItems.Cast<object>().ToArray();
-        foreach (SwapPresetItem item in selected)
+        foreach (SwapPresetItem item in selected.Cast<SwapPresetItem>())
         {
             Settings.Default.Preset.List.Remove(item);
         }
@@ -53,12 +51,12 @@ public partial class SwapPresetWindow : Window
 
         SwapPresetItem candidateSwapPresetItem = item as SwapPresetItem;
 
-        string[] filteredProperties = {
+        string[] filteredProperties = [
                 candidateSwapPresetItem.NewName,
                 candidateSwapPresetItem.NewXmlPath,
                 candidateSwapPresetItem.TargetName,
                 candidateSwapPresetItem.TargetXmlPath
-            };
+            ];
 
         return PresetsFilterTextbox.Text.Split(' ').All(
             filterToken => filteredProperties.Where(
