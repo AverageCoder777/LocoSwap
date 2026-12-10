@@ -19,7 +19,7 @@ public sealed class VehicleStatusToImageConverter : IValueConverter
             VehicleExistance.Found => "BulletGreen.png",
             VehicleExistance.Replaced => "Replaced.png",
             VehicleExistance.MissingWithRule => "BulletYellow.png",
-            VehicleExistance.Missing => throw new NotImplementedException(),
+            VehicleExistance.Missing => "BulletRed.png",
             _ => "BulletRed.png",
         };
         string uri = $"/LocoSwap;component/Resources/{image}";
