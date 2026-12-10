@@ -1,4 +1,11 @@
-# CHANGELOG 1.8.2.0 (10-12-2026)
+# CHANGELOG 1.7.0.0 (10-12-2026)
+* Now the program startup command accepts parameters through which you can set the opening of a special route and an editing scenario window at once. Needed for external launch (TSC Check tool)
+* Ported project to .NET 11 (net11.0-windows / net11.0)
+* Removed explicit System.Configuration.ConfigurationManager reference
+* Updated test packages to .NET 11 compatible versions
+* Added CRC32/ZIP error handling for .ap archives
+* New switchable Light/Dark UI system from .NET11
+* New own rust-based .bin parcer replacing serz.exe dependency in some functions and speeding up search and vehicle existence
 * Optimized vehicle .bin scanning: single .ap archive open per file, in-memory entry parsing, cached metadata, RailVehicles filtering, throttled progress
 * Reduced native parser traversal overhead
 * Modernized codebase for .NET 11/C# 15:
@@ -16,25 +23,6 @@
   * Collection-expression arguments now pass explicit capacity/comparer in `Utilities` (visited set) and `Route.ToggleArchive` (scenario DB entries)
   * Nullable objects are now clearly defined in accordance with the latest practices
   * CSProj file cleaned from useless properties
-
-
-# CHANGELOG 1.8.1.0 (09-12-2026)
-* Minor bug fixes in code and various exclusive .NET11 optimizations
-
-# CHANGELOG 1.8.0.0 (09-12-2026)
-* Ported project to .NET 11 (net11.0-windows / net11.0)
-* Removed explicit System.Configuration.ConfigurationManager reference
-* Updated test packages to .NET 11 compatible versions
-* Added CRC32/ZIP error handling for .ap archives
-* New switchable Light/Dark UI system from .NET11
-* New own rust-based .bin parcer replacing serz.exe dependency and speeding up search function
-
-# CHANGELOG 1.7.1.0 (25-11-2026)
-* Updating all functions, calls, and parameters to be relevant for .NET8
-
-# CHANGELOG 1.7.0.0 (09-10-2026)
-* Now the program startup command accepts parameters through which you can set the opening of a special route and an editing scenario window at once. Needed for external launch (TSC Check tool)
-* Raw porting to .NET8 and dependency package updates
 
 # CHANGELOG 1.6.1.0 (05-01-2024)
 * When selecting a missing vehicle, automatically focus the closest matching asset folder
