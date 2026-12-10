@@ -7,7 +7,7 @@
         xmlns:scm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
         xmlns:converters="clr-namespace:LocoSwap.Converters"
         mc:Ignorable="d"
-        Title="{Binding WindowTitle}" Height="701" Width="1125">
+        Title="{Binding WindowTitle}" Height="701" Width="1125" MinWidth="820" MinHeight="500">
     <Window.Resources>
         <converters:ScenarioStatusToImageConverter x:Key="ScenarioStatusToImageConverter" />
         <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -78,15 +78,170 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <Grid>
-        <ListView
-            x:Name="RouteList"
-            Height="195" Margin="10,32,10,0"
-            VerticalAlignment="Top"
-             ItemsSource="{Binding Source={StaticResource RoutesSource}}"
-             SelectionChanged="RouteList_SelectionChanged"
-             ItemContainerStyle="{StaticResource LocoListViewItemStyle}"
-             GridViewColumnHeader.Click="GridViewColumnHeader_Click">
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="195"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Строка 0: Фильтр маршрутов, кнопки архива и справка -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
+                <TextBox Name="RouteFilterTextbox" TextChanged="RouteFilterTextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
+                <Button VerticalAlignment="Center"
+                        Width="22"
+                        Height="22"
+                        Padding="0"
+                        Cursor="Hand"
+                        Click="EmptyRouteFilter_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderBrush" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="3">
+                                            <Path x:Name="IconPath"
+                                                  Width="10"
+                                                  Height="10"
+                                                  Stretch="Uniform"
+                                                  Stroke="#9AA5B1"
+                                                  StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
+                                                <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
+                                                <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,12,0">
+                <Button Content="{x:Static lang:Resources.archive_toggle}"
+                        IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}"
+                        MinHeight="24"
+                        MinWidth="200"
+                        Padding="10,2"
+                        Margin="0,0,8,0"
+                        Click="ToggleArchiveRoutes_Click"
+                        VerticalAlignment="Center"/>
+                <Button IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}"
+                        MinHeight="24"
+                        MinWidth="240"
+                        Padding="10,2"
+                        Click="ArchiveAllButSelectedRoutes_Click"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="AutoArchive - " />
+                        <TextBlock Text="{x:Static lang:Resources.archive_rest}" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <Button Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Width="24"
+                    Height="24"
+                    Padding="0"
+                    Cursor="Hand"
+                    ToolTip="{x:Static lang:Resources.open_manual}"
+                    Click="OpenManualClick">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderBrush" Value="#3B4654"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="12">
+                                        <Grid Width = "15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path x:Name="QuestionCurve"
+                                                  Stroke="#9AA5B1"
+                                                  StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Fill="Transparent"
+                                                  Data="M 4.5,5.2 C 4.5,3.4 5.9,2.3 7.6,2.3 C 9.3,2.3 10.6,3.4 10.6,4.9 C 10.6,6.1 9.8,6.8 8.7,7.4 C 7.9,7.8 7.5,8.3 7.5,9.3"/>
+                                            <Ellipse x:Name="QuestionDot"
+                                                     Width="2.2"
+                                                     Height="2.2"
+                                                     Fill="#9AA5B1"
+                                                     HorizontalAlignment="Left"
+                                                     VerticalAlignment="Top"
+                                                     Margin="6.4,11.4,0,0"/>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#1F3A56"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4C8EDA"/>
+                                            <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                            <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#1F538D"/>
+                                            <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
+                                            <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </Grid>
+
+        <!-- Строка 2: Список маршрутов -->
+        <ListView Grid.Row="2"
+                  x:Name="RouteList"
+                  ItemsSource="{Binding Source={StaticResource RoutesSource}}"
+                  SelectionChanged="RouteList_SelectionChanged"
+                  ItemContainerStyle="{StaticResource LocoListViewItemStyle}"
+                  GridViewColumnHeader.Click="GridViewColumnHeader_Click">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="">
@@ -134,104 +289,9 @@
                 </GridView>
             </ListView.View>
         </ListView>
-            <ListView x:Name="ScenarioList" Margin="10,262,10,43" ItemsSource="{Binding Source={StaticResource ScenariosSource}}" MouseDoubleClick="ScenarioList_MouseDoubleClick"
-                      GridViewColumnHeader.Click="GridViewColumnHeader_Click">
-            <ListView.ItemContainerStyle>
-                <Style TargetType="{x:Type ListViewItem}" BasedOn="{StaticResource LocoListViewItemStyle}">
-                    <Setter Property="ToolTip">
-                        <Setter.Value>
-                            <UniformGrid Columns="1">
-                                <TextBlock Text="{Binding TooltipText}" TextWrapping="Wrap" MaxWidth="500"/>
-                            </UniformGrid>
-                        </Setter.Value>
-                    </Setter>
 
-                    <Setter Property="FontStyle" Value="Italic" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding ApFileName}" Value="">
-                            <Setter Property="FontStyle" Value="Normal" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.View>
-                <GridView>
-                    <GridViewColumn x:Name="CheckScenarioConsists" Width="20">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <Image Source="{Binding ScenarioVehiclesExist, Converter={StaticResource ScenarioStatusToImageConverter}}" Width="8" Height="8" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Header="{x:Static lang:Resources.name}" Width="350" DisplayMemberBinding="{Binding Name}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.id}" Width="75" DisplayMemberBinding="{Binding Id}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.player_train_name}" Width="auto" DisplayMemberBinding="{Binding PlayerTrainName}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.duration}" Width="auto" DisplayMemberBinding="{Binding Duration}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.start_time}" Width="auto" DisplayMemberBinding="{Binding StartTime, StringFormat=hh\\:mm}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.season}" Width="auto" DisplayMemberBinding="{Binding LocalizedSeason}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.author}" Width="auto" DisplayMemberBinding="{Binding Author}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.completion}" Width="auto" DisplayMemberBinding="{Binding LocalizedCompletion}" />
-                    <GridViewColumn Header="{x:Static lang:Resources.game_save_date}" Width="auto" DisplayMemberBinding="{Binding LastPlayed}" />
-                </GridView>
-            </ListView.View>
-        </ListView>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,13">
-            <Button Content="{x:Static lang:Resources.open_scenario_directory}" IsEnabled="{Binding ElementName=ScenarioList, Path=SelectedItems.Count}" MinWidth="170" Margin="0,0,8,0" Click="OpenScenarioDirButton_Click" VerticalAlignment="Bottom"/>
-            <Button Content="{x:Static lang:Resources.delete_scenarios}" IsEnabled="{Binding SelectedItems.Count, ElementName=ScenarioList}" MinWidth="170" Margin="0,0,8,0" Click="Delete_Scenarios_Click" VerticalAlignment="Bottom"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,6,0,0">
-            <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
-            <TextBox Name="RouteFilterTextbox" TextChanged="RouteFilterTextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
-            <Button VerticalAlignment="Center"
-                    Width="22"
-                    Height="22"
-                    Padding="0"
-                    Cursor="Hand"
-                    Click="EmptyRouteFilter_Click">
-                <Button.Style>
-                    <Style TargetType="Button">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="BorderBrush" Value="Transparent"/>
-                        <Setter Property="BorderThickness" Value="0"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Bd"
-                                            Background="{TemplateBinding Background}"
-                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                            CornerRadius="3">
-                                        <Path x:Name="IconPath"
-                                              Width="10"
-                                              Height="10"
-                                              Stretch="Uniform"
-                                              Stroke="#9AA5B1"
-                                              StrokeThickness="1.7"
-                                              StrokeStartLineCap="Round"
-                                              StrokeEndLineCap="Round"
-                                              Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
-                                        </Trigger>
-                                        <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
-                                        </Trigger>
-                                        <Trigger Property="IsEnabled" Value="False">
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Button.Style>
-            </Button>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,236,0,0">
+        <!-- Строка 4: Фильтр сценариев -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
             <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
             <TextBox Name="ScenarioFilterTextbox" TextChanged="ScenarioFilterTextChanged" VerticalAlignment="Center" Width="120" Margin="6,0,4,0"/>
             <Button VerticalAlignment="Center"
@@ -284,71 +344,60 @@
             </Button>
             <CheckBox Name="HidePlayedScenariosCheckbox" Content="{x:Static lang:Resources.hide_played_scenarios}" Margin="20,0,0,0" VerticalAlignment="Center" Checked="HidePlayedScenarioCheckboxChanged" Unchecked="HidePlayedScenarioCheckboxChanged"/>
         </StackPanel>
-        <Button Content="{x:Static lang:Resources.archive_toggle}" IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}" HorizontalAlignment="Left" Margin="406,6,0,0" MinHeight="21" MinWidth="260" Click="ToggleArchiveRoutes_Click" VerticalAlignment="Top"/>
-        <Button IsEnabled="{Binding SelectedItems.Count, ElementName=RouteList}" HorizontalAlignment="Left" Margin="671,6,0,0" MinHeight="21" MinWidth="328" Click="ArchiveAllButSelectedRoutes_Click" VerticalAlignment="Top">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="AutoArchive - " />
-                <TextBlock Text="{x:Static lang:Resources.archive_rest}" />
-            </StackPanel>
-        </Button>
-        <Button x:Name="SettingsButton" Content="{x:Static lang:Resources.settings}" MinWidth="150" Margin="0,0,10,14" VerticalAlignment="Bottom" HorizontalAlignment="Right" Click="SettingsButton_Click"/>
-        <Button HorizontalAlignment="Right"
-                Margin="0,10,10,0"
-                VerticalAlignment="Top"
-                Width="24"
-                Height="24"
-                Padding="0"
-                Cursor="Hand"
-                ToolTip="{x:Static lang:Resources.open_manual}"
-                Click="OpenManualClick">
-            <Button.Style>
-                <Style TargetType="Button">
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="BorderBrush" Value="#3B4654"/>
-                    <Setter Property="BorderThickness" Value="1"/>
-                    <Setter Property="Template">
+
+        <!-- Строка 6: Список сценариев -->
+        <ListView Grid.Row="6"
+                  x:Name="ScenarioList"
+                  ItemsSource="{Binding Source={StaticResource ScenariosSource}}"
+                  MouseDoubleClick="ScenarioList_MouseDoubleClick"
+                  GridViewColumnHeader.Click="GridViewColumnHeader_Click">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="{x:Type ListViewItem}" BasedOn="{StaticResource LocoListViewItemStyle}">
+                    <Setter Property="ToolTip">
                         <Setter.Value>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd"
-                                        Background="{TemplateBinding Background}"
-                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="12">
-                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Path x:Name="QuestionCurve"
-                                              Stroke="#9AA5B1"
-                                              StrokeThickness="1.7"
-                                              StrokeStartLineCap="Round"
-                                              StrokeEndLineCap="Round"
-                                              Fill="Transparent"
-                                              Data="M 4.5,5.2 C 4.5,3.4 5.9,2.3 7.6,2.3 C 9.3,2.3 10.6,3.4 10.6,4.9 C 10.6,6.1 9.8,6.8 8.7,7.4 C 7.9,7.8 7.5,8.3 7.5,9.3"/>
-                                        <Ellipse x:Name="QuestionDot"
-                                                 Width="2.2"
-                                                 Height="2.2"
-                                                 Fill="#9AA5B1"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Top"
-                                                 Margin="6.4,11.4,0,0"/>
-                                    </Grid>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#1F3A56"/>
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="#4C8EDA"/>
-                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
-                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
-                                    </Trigger>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#1F538D"/>
-                                        <Setter TargetName="QuestionCurve" Property="Stroke" Value="#FFFFFF"/>
-                                        <Setter TargetName="QuestionDot" Property="Fill" Value="#FFFFFF"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
+                            <UniformGrid Columns="1">
+                                <TextBlock Text="{Binding TooltipText}" TextWrapping="Wrap" MaxWidth="500"/>
+                            </UniformGrid>
                         </Setter.Value>
                     </Setter>
+
+                    <Setter Property="FontStyle" Value="Italic" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ApFileName}" Value="">
+                            <Setter Property="FontStyle" Value="Normal" />
+                        </DataTrigger>
+                    </Style.Triggers>
                 </Style>
-            </Button.Style>
-        </Button>
+            </ListView.ItemContainerStyle>
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn x:Name="CheckScenarioConsists" Width="20">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding ScenarioVehiclesExist, Converter={StaticResource ScenarioStatusToImageConverter}}" Width="8" Height="8" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{x:Static lang:Resources.name}" Width="350" DisplayMemberBinding="{Binding Name}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.id}" Width="75" DisplayMemberBinding="{Binding Id}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.player_train_name}" Width="auto" DisplayMemberBinding="{Binding PlayerTrainName}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.duration}" Width="auto" DisplayMemberBinding="{Binding Duration}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.start_time}" Width="auto" DisplayMemberBinding="{Binding StartTime, StringFormat=hh\\:mm}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.season}" Width="auto" DisplayMemberBinding="{Binding LocalizedSeason}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.author}" Width="auto" DisplayMemberBinding="{Binding Author}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.completion}" Width="auto" DisplayMemberBinding="{Binding LocalizedCompletion}" />
+                    <GridViewColumn Header="{x:Static lang:Resources.game_save_date}" Width="auto" DisplayMemberBinding="{Binding LastPlayed}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <!-- Строка 8: Нижняя панель кнопок -->
+        <Grid Grid.Row="8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Button Content="{x:Static lang:Resources.open_scenario_directory}" IsEnabled="{Binding ElementName=ScenarioList, Path=SelectedItems.Count}" MinWidth="170" Margin="0,0,8,0" Click="OpenScenarioDirButton_Click"/>
+                <Button Content="{x:Static lang:Resources.delete_scenarios}" IsEnabled="{Binding SelectedItems.Count, ElementName=ScenarioList}" MinWidth="170" Margin="0,0,8,0" Click="Delete_Scenarios_Click"/>
+            </StackPanel>
+            <Button x:Name="SettingsButton" Content="{x:Static lang:Resources.settings}" MinWidth="150" VerticalAlignment="Center" HorizontalAlignment="Right" Click="SettingsButton_Click"/>
+        </Grid>
     </Grid>
 </Window>

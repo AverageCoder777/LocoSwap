@@ -4,17 +4,6 @@
              xmlns:local="clr-namespace:LocoSwap"
              ThemeMode="System">
     <Application.Resources>
-        <ResourceDictionary>
-            <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="ScrollBarThumbMinHeight">36</sys:Double>
-            <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="ScrollBarThumbMinWidth">36</sys:Double>
-            <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource {x:Type ScrollBar}}">
-                <Style.Resources>
-                    <Style TargetType="{x:Type Thumb}">
-                        <Setter Property="MinHeight" Value="36"/>
-                        <Setter Property="MinWidth" Value="36"/>
-                    </Style>
-                </Style.Resources>
-            </Style>
-        </ResourceDictionary>
+
     </Application.Resources>
 </Application>
