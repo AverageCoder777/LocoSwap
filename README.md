@@ -2,11 +2,11 @@
 Utility to swap rolling stock of DTG's Train Simulator Classic scenarios.
 
 App icon legal mention :
-[Architecture et ville icônes créées par Freepik - Flaticon](https://www.flaticon.com/fr/icones-gratuites/architecture-et-ville)
+[Architecture et ville icÃ´nes crÃ©Ã©es par Freepik - Flaticon](https://www.flaticon.com/fr/icones-gratuites/architecture-et-ville)
 
 ## Build
 
-Requires .NET 8 SDK (or newer).
+Requires .NET 11 SDK (or newer) for clean (non-contained) version.
 
 ```powershell
 dotnet build LocoSwap\LocoSwap.csproj -c Release
