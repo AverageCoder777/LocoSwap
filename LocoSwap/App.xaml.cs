@@ -150,6 +150,7 @@ public partial class App : Application
             if (routeId is not null && scenarioId is not null)
             {
                 var scenario = new Scenario(new Route(routeId), scenarioId, "");
+                #pragma warning disable CA2000
                 var w = new ScenarioEditWindow(routeId, scenario);
                 try
                 {
@@ -164,6 +165,7 @@ public partial class App : Application
                     w.Dispose();
                     throw;
                 }
+                #pragma warning restore CA2000
             }
             else
             {
