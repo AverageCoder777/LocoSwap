@@ -29,22 +29,22 @@ public class Scenario : ModelBase
         Winter
     }
 
-    private XDocument ScenarioProperties;
-    private XDocument ScenarioXml;
+    private XDocument ScenarioProperties = new();
+    private XDocument ScenarioXml = new();
     private readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
-    public string RouteId { get; set; }
-    private string _description;
+    public string RouteId { get; set; } = string.Empty;
+    private string _description = string.Empty;
     private ScenarioVehicleExistance _scenarioVehiclesExist = ScenarioVehicleExistance.NotChecked;
 
-    public string Id { get; set; }
+    public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = "Name not available";
     public string Description
     {
         get => _description;
-        set => _description = string.IsNullOrEmpty(value) ? null : value;
+        set => _description = string.IsNullOrEmpty(value) ? string.Empty : value;
     }
     public uint Duration { get; set; }
-    public string Author { get; set; }
+    public string Author { get; set; } = string.Empty;
     public Seasons Season { get; set; }
     public string LocalizedSeason => Season switch
     {
@@ -77,12 +77,12 @@ public class Scenario : ModelBase
             }
             else
             {
-                return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToUpperInvariant(), Language.Resources.Culture);
+                return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToUpperInvariant(), Language.Resources.Culture) ?? string.Empty;
             }
         }
     }
     public bool IsArchived { get; set; }
-    public IReadOnlyList<string> VehiclesInvolvedInConsistOperation { get; set; }
+    public IReadOnlyList<string> VehiclesInvolvedInConsistOperation { get; set; } = Array.Empty<string>();
     public string ApFileName { get; set; } = "";
     public string TooltipText { get => (!string.IsNullOrEmpty(ApFileName) ? Language.Resources.scenario_in_ap + Environment.NewLine : "") + Description; }
 
@@ -142,7 +142,7 @@ public class Scenario : ModelBase
             if (!string.IsNullOrEmpty(ApFileName))
             {
                 using ZipArchive apFile = ZipFile.OpenRead(ApFileName);
-                ZipArchiveEntry scenarioPropertiesFile = apFile.Entries.FirstOrDefault(file => file.FullName == "Scenarios/" + id + "/ScenarioProperties.xml");
+                ZipArchiveEntry scenarioPropertiesFile = apFile.Entries.FirstOrDefault(file => file.FullName == "Scenarios/" + id + "/ScenarioProperties.xml") ?? throw new FileNotFoundException("ScenarioProperties.xml not found");
 
                 using MemoryStream ms = new();
                 using (Stream entryStream = scenarioPropertiesFile.Open())
@@ -169,17 +169,17 @@ public class Scenario : ModelBase
                 ScenarioProperties = XmlDocumentLoader.Load(pathToLoad);
             }
 
-            XElement displayName = ScenarioProperties.XPathSelectElement("/cScenarioProperties/DisplayName/Localisation-cUserLocalisedString");
+            XElement? displayName = ScenarioProperties.XPathSelectElement("/cScenarioProperties/DisplayName/Localisation-cUserLocalisedString");
             Name = Utilities.DetermineDisplayName(displayName);
 
-            XElement descriptionNode = ScenarioProperties.XPathSelectElement("/cScenarioProperties/Description/Localisation-cUserLocalisedString");
+            XElement? descriptionNode = ScenarioProperties.XPathSelectElement("/cScenarioProperties/Description/Localisation-cUserLocalisedString");
             Description = Utilities.DetermineDisplayName(descriptionNode);
 
-            Duration = uint.Parse(ScenarioProperties.XPathSelectElement("/cScenarioProperties/DurationMins").Value, CultureInfo.InvariantCulture);
+            Duration = uint.Parse(ScenarioProperties.XPathSelectElement("/cScenarioProperties/DurationMins")!.Value, CultureInfo.InvariantCulture);
 
-            Author = ScenarioProperties.XPathSelectElement("/cScenarioProperties/Author")?.Value;
+            Author = ScenarioProperties.XPathSelectElement("/cScenarioProperties/Author")?.Value ?? string.Empty;
 
-            switch (ScenarioProperties.XPathSelectElement("/cScenarioProperties/Season").Value)
+            switch (ScenarioProperties.XPathSelectElement("/cScenarioProperties/Season")!.Value)
             {
                 case "SEASON_SPRING":
                     Season = Seasons.Spring;
@@ -195,9 +195,9 @@ public class Scenario : ModelBase
                     break;
             }
 
-            StartTime = TimeSpan.FromSeconds(uint.Parse(ScenarioProperties.XPathSelectElement("/cScenarioProperties/StartTime").Value.Split('.')[0], CultureInfo.InvariantCulture));
+            StartTime = TimeSpan.FromSeconds(uint.Parse(ScenarioProperties.XPathSelectElement("/cScenarioProperties/StartTime")!.Value.Split('.')[0], CultureInfo.InvariantCulture));
 
-            PlayerTrainName = ScenarioProperties.XPathSelectElement("/cScenarioProperties/ScenarioClass").Value switch
+            PlayerTrainName = ScenarioProperties.XPathSelectElement("/cScenarioProperties/ScenarioClass")!.Value switch
             {
                 "eFreeRoamScenarioClass" => "Free roam",
                 "eTemplateScenarioClass" => "Quick drive",
@@ -240,7 +240,7 @@ public class Scenario : ModelBase
     {
         return Path.Combine(Route.GetRouteDirectory(routeId), "Scenarios");
     }
-    public void ReadScenario(IProgress<int> progress = null)
+    public void ReadScenario(IProgress<int>? progress = null)
     {
         progress?.Report(10);
 
@@ -272,7 +272,7 @@ public class Scenario : ModelBase
         progress?.Report(100);
     }
 
-    public Collection<Consist> GetConsists(IProgress<int> progress = null)
+    public Collection<Consist> GetConsists(IProgress<int>? progress = null)
     {
         progress?.Report(0);
 
@@ -281,54 +281,54 @@ public class Scenario : ModelBase
         VehiclesInvolvedInConsistOperation = ScenarioXml.XPathSelectElements("//cConsistOperations/DeltaTarget/cDriverInstructionTarget/RailVehicleNumber/e").Select(x => x.Value).ToArray();
 
         Collection<Consist> ret = [];
-        IEnumerable<XElement> consists = ScenarioXml.Root.Descendants("cConsist");
+        IEnumerable<XElement> consists = ScenarioXml.Root!.Descendants("cConsist");
         foreach (var consistRow in consists.Select((value, i) => (value, i)))
         {
             XElement consist = consistRow.value;
             int consistIdx = consistRow.i;
             Consist consistObj = new();
 
-            XElement driver = consist.Element("Driver").Element("cDriver");
+            XElement driver = consist.Element("Driver")!.Element("cDriver")!;
             string name = "Loose Consist";
             if (driver is not null)
             {
-                IEnumerable<XElement> names = driver.Element("ServiceName").Element("Localisation-cUserLocalisedString").Elements();
+                IEnumerable<XElement> names = driver.Element("ServiceName")!.Element("Localisation-cUserLocalisedString")!.Elements();
                 foreach (XElement nameElement in names)
                 {
                     if (nameElement.Name == "Key" || nameElement.Name == "Other" || string.IsNullOrEmpty(nameElement.Value)) continue;
                     name = nameElement.Value;
                     break;
                 }
-                XElement playerDriver = driver.Element("PlayerDriver");
-                if (playerDriver.Value == "1")
+                XElement? playerDriver = driver.Element("PlayerDriver");
+                if (playerDriver is not null && playerDriver.Value == "1")
                 {
                     consistObj.IsPlayerConsist = true;
                 }
             }
 
-            IEnumerable<XElement> vehicles = consist.Element("RailVehicles").Descendants("cOwnedEntity");
+                IEnumerable<XElement> vehicles = consist.Element("RailVehicles")!.Descendants("cOwnedEntity");
             foreach (var vehicleRow in vehicles.Select((value, i) => (value, i)))
             {
                 int vehicleIdx = vehicleRow.i;
                 XElement vehicle = vehicleRow.value;
-                XElement blueprintID = vehicle.Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
-                string provider = blueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider").Value;
-                string product = blueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product").Value;
-                string path = blueprintID.Element("BlueprintID").Value;
-                string vehicleName = vehicle.Element("Name").Value;
+                XElement blueprintID = vehicle.Element("BlueprintID")!.Element("iBlueprintLibrary-cAbsoluteBlueprintID")!;
+                string provider = blueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!.Value;
+                string product = blueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!.Value;
+                string path = blueprintID.Element("BlueprintID")!.Value;
+                string vehicleName = vehicle.Element("Name")!.Value;
                 VehicleType type;
                 if (vehicle.Descendants("cEngine").Any())
                     type = VehicleType.Engine;
                 else
                     type = VehicleType.Wagon;
                 string number = "";
-                XElement uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
+                XElement? uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
                 if (uniqueNumber is not null)
                 {
                     number = uniqueNumber.Value;
                 }
                 bool flipped = false;
-                XElement flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
+                XElement? flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
                 if (flippedElement is not null)
                 {
                     flipped = flippedElement.Value == "1";
@@ -341,7 +341,7 @@ public class Scenario : ModelBase
                     Type = type
                 };
 
-                XElement reskinBlueprintIdElement = vehicle.Element("ReskinBlueprintID");
+                XElement reskinBlueprintIdElement = vehicle.Element("ReskinBlueprintID")!;
                 try
                 {
                     var reskinProvider = reskinBlueprintIdElement.Descendants("Provider").First().Value;
@@ -382,7 +382,7 @@ public class Scenario : ModelBase
                     continue;
                 }
 
-                SwapPresetItem foundSubst = Settings.Default.Preset.Find(vehicle.XmlPath);
+                SwapPresetItem? foundSubst = Settings.Default.Preset.Find(vehicle.XmlPath);
                 if (foundSubst != default)
                 {
                     vehicle.Exists = VehicleExistance.MissingWithRule;
@@ -410,10 +410,10 @@ public class Scenario : ModelBase
 
     private void CreateBlueprintSetPreLoad(string provider, string product)
     {
-        XElement rBlueprintSetPreLoad = ScenarioProperties.Root.Element("RBlueprintSetPreLoad");
+        XElement rBlueprintSetPreLoad = ScenarioProperties.Root!.Element("RBlueprintSetPreLoad")!;
         IEnumerable<XElement> entriesFound = from item in rBlueprintSetPreLoad.Elements("iBlueprintLibrary-cBlueprintSetID")
-                                             where item.Element("Provider").Value.ToString() == provider &&
-                                                   item.Element("Product").Value.ToString() == product
+                                              where item.Element("Provider")!.Value.ToString() == provider &&
+                                                    item.Element("Product")!.Value.ToString() == product
                                              select item;
         if (entriesFound.FirstOrDefault() is not null) return;
 
@@ -424,7 +424,7 @@ public class Scenario : ModelBase
         do
         {
             id = idRandom.Next(100000000, 999999999);
-        } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString(CultureInfo.InvariantCulture)));
+        } while (ScenarioProperties.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id")!.Value == id.ToString(CultureInfo.InvariantCulture)));
 
         entry.SetAttributeValue(Namespace + "id", id.ToString(CultureInfo.InvariantCulture));
         XElement providerElement = new("Provider");
@@ -443,29 +443,29 @@ public class Scenario : ModelBase
     public void ReplaceVehicle(int consistIdx, int vehicleIdx, AvailableVehicle newVehicle)
     {
         ArgumentNullException.ThrowIfNull(newVehicle);
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
-        XElement blueprintID = vehicle.Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
-        var origBlueprintID = blueprintID.Element("BlueprintID").Value;
-        blueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider").SetValue(newVehicle.Provider);
-        blueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product").SetValue(newVehicle.Product);
-        blueprintID.Element("BlueprintID").SetValue(newVehicle.BlueprintId);
-        vehicle.Element("Name").SetValue(newVehicle.Name);
+        XElement consist = ScenarioXml.Root!.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles")!.Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
+        XElement blueprintID = vehicle.Element("BlueprintID")!.Element("iBlueprintLibrary-cAbsoluteBlueprintID")!;
+        var origBlueprintID = blueprintID.Element("BlueprintID")!.Value;
+        blueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!.SetValue(newVehicle.Provider);
+        blueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!.SetValue(newVehicle.Product);
+        blueprintID.Element("BlueprintID")!.SetValue(newVehicle.BlueprintId);
+        vehicle.Element("Name")!.SetValue(newVehicle.Name);
 
-        XElement reskinBlueprintID = vehicle.Element("ReskinBlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
+        XElement reskinBlueprintID = vehicle.Element("ReskinBlueprintID")!.Element("iBlueprintLibrary-cAbsoluteBlueprintID")!;
         if (newVehicle.IsReskin)
         {
             Log.Debug("ReplaceVehicle: Reskin set to {0}", newVehicle.ReskinXmlPath);
-            reskinBlueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider").SetValue(newVehicle.ReskinProvider);
-            reskinBlueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product").SetValue(newVehicle.ReskinProduct);
-            reskinBlueprintID.Element("BlueprintID").SetValue(newVehicle.ReskinBlueprintId);
+            reskinBlueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!.SetValue(newVehicle.ReskinProvider);
+            reskinBlueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!.SetValue(newVehicle.ReskinProduct);
+            reskinBlueprintID.Element("BlueprintID")!.SetValue(newVehicle.ReskinBlueprintId);
         }
         else
         {
             Log.Debug("ReplaceVehicle: Remove reskin info");
-            reskinBlueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider").SetValue("");
-            reskinBlueprintID.Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product").SetValue("");
-            reskinBlueprintID.Element("BlueprintID").SetValue("");
+            reskinBlueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!.SetValue("");
+            reskinBlueprintID.Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!.SetValue("");
+            reskinBlueprintID.Element("BlueprintID")!.SetValue("");
         }
 
         XElement cElement = vehicle.Descendants().FirstOrDefault(element => element.Name == "cWagon" || element.Name == "cEngine" || element.Name == "cTender") ?? throw new InvalidOperationException("Cannot find cWagon or cEngine element!");
@@ -475,7 +475,7 @@ public class Scenario : ModelBase
                 .Where(element => element.Name == "DisabledEngine" || element.Name == "AWSTimer" || element.Name == "AWSExpired" || element.Name == "TPWSDistance")
                 .Remove();
 
-            vehicle.Element("Component").Element("cEngineSimContainer").Remove();
+            vehicle.Element("Component")!.Element("cEngineSimContainer")?.Remove();
         }
         if (cElement.Name == "cTender" && newVehicle.Type != VehicleType.Tender)
         {
@@ -520,10 +520,10 @@ public class Scenario : ModelBase
             do
             {
                 id = idRandom.Next(100000000, 999999999);
-            } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id").Value == id.ToString(CultureInfo.InvariantCulture)));
+            } while (ScenarioXml.Descendants().Any(elem => elem.Attribute(Namespace + "id") is not null && elem.Attribute(Namespace + "id")!.Value == id.ToString(CultureInfo.InvariantCulture)));
             XElement cEngineSimContainer = new XElement("cEngineSimContainer");
             cEngineSimContainer.SetAttributeValue(Namespace + "id", id.ToString(CultureInfo.InvariantCulture));
-            vehicle.Element("Component").Add(cEngineSimContainer);
+            vehicle.Element("Component")!.Add(cEngineSimContainer);
         }
         else if (newVehicle.Type == VehicleType.Tender && cElement.Name != "cTender")
         {
@@ -545,7 +545,7 @@ public class Scenario : ModelBase
             cElement.Add(coalLevel, waterLevel);
         }
 
-        XElement cCargoComponent = vehicle.Element("Component").Element("cCargoComponent")?.Element("InitialLevel");
+        XElement? cCargoComponent = vehicle.Element("Component")!.Element("cCargoComponent")?.Element("InitialLevel");
         if (cCargoComponent is not null)
         {
             int cargoCount = cCargoComponent.Elements().Count();
@@ -566,7 +566,7 @@ public class Scenario : ModelBase
                 cCargoComponent.Elements().Take(cargoCount - newVehicle.CargoCount).Remove();
             }
         }
-        XElement cEntityContainer = vehicle.Element("Component").Element("cEntityContainer").Element("StaticChildrenMatrix");
+        XElement cEntityContainer = vehicle.Element("Component")!.Element("cEntityContainer")!.Element("StaticChildrenMatrix")!;
         int entityCount = cEntityContainer.Elements().Count();
         if (newVehicle.EntityCount > entityCount)
         {
@@ -582,36 +582,36 @@ public class Scenario : ModelBase
             Log.Debug("Need to remove entities {0} -> {1}", entityCount, newVehicle.EntityCount);
             cEntityContainer.Elements().Take(entityCount - newVehicle.EntityCount).Remove();
         }
-        if (consist.Element("Driver").Element("cDriver") is not null)
+        if (consist.Element("Driver")!.Element("cDriver") is not null)
         {
-            XElement cDriver = consist.Element("Driver").Element("cDriver");
+            XElement cDriver = consist.Element("Driver")!.Element("cDriver")!;
             if (cDriver.Element("PlayerDriver") is not null)
             {
-                if (cDriver.Element("PlayerDriver").Value == "1")
+                if (cDriver.Element("PlayerDriver")!.Value == "1")
                 {
                     Log.Debug("Train is driven by player; checking whether the loco is swapped");
-                    var key = cDriver.Element("ServiceName").Descendants("Key").First().Value;
-                    XElement sDriverFrontEndDetails = ScenarioProperties.Root.Element("FrontEndDriverList")
-                        .Elements("sDriverFrontEndDetails").FirstOrDefault(element => element.Element("ServiceName").Element("Localisation-cUserLocalisedString").Element("Key").Value == key);
+                    var key = cDriver.Element("ServiceName")!.Descendants("Key").First().Value;
+                    XElement? sDriverFrontEndDetails = ScenarioProperties.Root!.Element("FrontEndDriverList")!
+                        .Elements("sDriverFrontEndDetails").FirstOrDefault(element => element.Element("ServiceName")!.Element("Localisation-cUserLocalisedString")!.Element("Key")!.Value == key);
                     if (sDriverFrontEndDetails is null)
                     {
                         Log.Debug("Could not find sDriverFrontEndDetails with key {0}!", key);
                     }
                     else
                     {
-                        var consistLocoBlueprintId = sDriverFrontEndDetails.Element("LocoBP").Descendants("BlueprintID").First().Value;
+                        var consistLocoBlueprintId = sDriverFrontEndDetails!.Element("LocoBP")!.Descendants("BlueprintID").First().Value;
                         if (consistLocoBlueprintId == origBlueprintID)
                         {
                             Log.Debug("Update new sDriverFrontEndDetails to Blueprint ID {0}", newVehicle.BlueprintId);
-                            XElement destLocalisedString = sDriverFrontEndDetails.Element("LocoName").Element("Localisation-cUserLocalisedString");
+                            XElement destLocalisedString = sDriverFrontEndDetails!.Element("LocoName")!.Element("Localisation-cUserLocalisedString")!;
                             XElement origLocalisedString = newVehicle.NameLocalisedString;
                             Utilities.CopyUserLocalisedString(destLocalisedString, origLocalisedString);
-                            sDriverFrontEndDetails.Element("LocoBP").Descendants("Provider").First().Value = newVehicle.Provider;
-                            sDriverFrontEndDetails.Element("LocoBP").Descendants("Product").First().Value = newVehicle.Product;
-                            sDriverFrontEndDetails.Element("LocoBP").Descendants("BlueprintID").First().Value = newVehicle.BlueprintId;
-                            sDriverFrontEndDetails.Element("LocoAuthor").Value = newVehicle.Provider;
+                            sDriverFrontEndDetails!.Element("LocoBP")!.Descendants("Provider").First().Value = newVehicle.Provider;
+                            sDriverFrontEndDetails!.Element("LocoBP")!.Descendants("Product").First().Value = newVehicle.Product;
+                            sDriverFrontEndDetails.Element("LocoBP")!.Descendants("BlueprintID").First().Value = newVehicle.BlueprintId;
+                            sDriverFrontEndDetails.Element("LocoAuthor")!.Value = newVehicle.Provider;
                             string newVehicleXmlPath = newVehicle.XmlPath;
-                            sDriverFrontEndDetails.Element("FilePath").Value = newVehicleXmlPath[..newVehicleXmlPath.LastIndexOf('\\', StringComparison.Ordinal)];
+                            sDriverFrontEndDetails.Element("FilePath")!.Value = newVehicleXmlPath[..newVehicleXmlPath.LastIndexOf('\\', StringComparison.Ordinal)];
                         }
                     }
                 }
@@ -627,18 +627,18 @@ public class Scenario : ModelBase
 
     public void ChangeVehicleNumber(int consistIdx, int vehicleIdx, string newNumber)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
-        XElement uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
+        XElement consist = ScenarioXml.Root!.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles")!.Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
+        XElement? uniqueNumber = vehicle.Descendants("UniqueNumber").FirstOrDefault();
 
-        string originalNumber = uniqueNumber.Value;
+        string originalNumber = uniqueNumber?.Value ?? string.Empty;
         Log.Debug("Changing vehicle number {0} to {1}", originalNumber, newNumber);
 
-        var cDriver = consist.Element("Driver").Element("cDriver");
+        var cDriver = consist.Element("Driver")?.Element("cDriver");
         if (cDriver is not null)
         {
             var initialRV = cDriver.Element("InitialRV");
-            var row = initialRV.Elements("e").Skip(vehicleIdx).FirstOrDefault();
+            var row = initialRV?.Elements("e").Skip(vehicleIdx).FirstOrDefault();
             if (row is not null)
             {
                 if (row.Value == originalNumber)
@@ -663,14 +663,14 @@ public class Scenario : ModelBase
             e.Value = newNumber;
         }
 
-        uniqueNumber.SetValue(newNumber);
+        uniqueNumber!.SetValue(newNumber);
     }
 
     public void ChangeVehicleFlipped(int consistIdx, int vehicleIdx, bool flipped)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
-        XElement vehicle = consist.Element("RailVehicles").Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
-        XElement flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
+        XElement consist = ScenarioXml.Root!.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicle = consist.Element("RailVehicles")!.Descendants("cOwnedEntity").Skip(vehicleIdx).FirstOrDefault() ?? throw new InvalidOperationException("Vehicle not found");
+        XElement? flippedElement = vehicle.Descendants("Flipped").FirstOrDefault();
         if (flippedElement is null)
         {
             Log.Debug("Consist {0}, Vehicle {1} does not have Flipped property!", consistIdx, vehicleIdx);
@@ -683,8 +683,8 @@ public class Scenario : ModelBase
     public ScenarioVehicle InsertVehicle(int consistIdx, int insertPos, AvailableVehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
-        XElement vehicles = consist.Element("RailVehicles");
+        XElement consist = ScenarioXml.Root!.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicles = consist.Element("RailVehicles")!;
 
         bool atEnd = insertPos >= vehicles.Elements("cOwnedEntity").Count();
 
@@ -692,7 +692,7 @@ public class Scenario : ModelBase
             atEnd ? vehicles.Elements("cOwnedEntity").Last() : vehicles.Elements("cOwnedEntity").ElementAt(insertPos),
             vehicle);
         var elem = insert.Element;
-        elem.Attribute(XNamespace.Xmlns + "d").Remove();
+        elem.Attribute(XNamespace.Xmlns + "d")?.Remove();
 
         if (atEnd)
         {
@@ -703,7 +703,7 @@ public class Scenario : ModelBase
             vehicles.Elements("cOwnedEntity").ElementAt(insertPos).AddBeforeSelf(elem);
         }
 
-        var cDriver = consist.Element("Driver").Element("cDriver");
+        var cDriver = consist.Element("Driver")?.Element("cDriver");
         if (cDriver is not null)
         {
             var e = new XElement("e");
@@ -713,11 +713,11 @@ public class Scenario : ModelBase
             var initialRV = cDriver.Element("InitialRV");
             if (atEnd)
             {
-                initialRV.Add(e);
+                initialRV?.Add(e);
             }
             else
             {
-                var row = initialRV.Elements("e").ElementAt(insertPos);
+                var row = initialRV?.Elements("e").ElementAt(insertPos);
                 row?.AddBeforeSelf(e);
             }
         }
@@ -729,8 +729,8 @@ public class Scenario : ModelBase
 
     public void RemoveVehicle(int consistIdx, int vehicleIdx)
     {
-        XElement consist = ScenarioXml.Root.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
-        XElement vehicles = consist.Element("RailVehicles");
+        XElement consist = ScenarioXml.Root!.Descendants("cConsist").Skip(consistIdx).FirstOrDefault() ?? throw new InvalidOperationException("Consist not found");
+        XElement vehicles = consist.Element("RailVehicles")!;
         if (vehicles.Elements("cOwnedEntity").Count() <= vehicleIdx)
         {
             throw new InvalidOperationException("Vehicle index out of range");
@@ -738,12 +738,12 @@ public class Scenario : ModelBase
         var elem = vehicles.Elements("cOwnedEntity").ElementAt(vehicleIdx);
         var uniqueNumber = elem.Descendants("UniqueNumber").FirstOrDefault();
 
-        string originalNumber = uniqueNumber.Value;
-        var cDriver = consist.Element("Driver").Element("cDriver");
+        string originalNumber = uniqueNumber?.Value ?? string.Empty;
+        var cDriver = consist.Element("Driver")?.Element("cDriver");
         if (cDriver is not null)
         {
             var initialRV = cDriver.Element("InitialRV");
-            var row = initialRV.Elements("e").Skip(vehicleIdx).FirstOrDefault();
+            var row = initialRV?.Elements("e").Skip(vehicleIdx).FirstOrDefault();
             if (row is not null)
             {
                 if (row.Value == originalNumber)
@@ -793,7 +793,7 @@ public class Scenario : ModelBase
                         {
                             throw new InvalidDataException("Unsafe path in archive entry: " + entry.FullName);
                         }
-                        Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+                        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
                         entry.ExtractToFile(destPath, true);
                     }
                 }

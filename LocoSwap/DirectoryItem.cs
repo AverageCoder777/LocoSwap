@@ -5,8 +5,8 @@ namespace LocoSwap;
 
 internal sealed class DirectoryItem : ModelBase
 {
-    private string _name;
-    private string _path;
+    private string _name = string.Empty;
+    private string _path = string.Empty;
     private bool _populated;
     private bool _isSelected;
     public string Name

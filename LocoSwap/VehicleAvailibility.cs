@@ -7,7 +7,7 @@ using Serilog;
 
 namespace LocoSwap;
 
-internal readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string ApPath, string PathWithinAp);
+    internal readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string? ApPath, string? PathWithinAp);
 static class VehicleAvailibility
 {
 
@@ -20,9 +20,9 @@ static class VehicleAvailibility
     {
         var xmlPath = vehicle.XmlPath;
         if (vehicle.IsReskin) xmlPath = vehicle.ReskinXmlPath;
-        if (_vehicleImageTable.TryGetValue(xmlPath, out string value))
+        if (_vehicleImageTable.TryGetValue(xmlPath, out string? value))
         {
-            return value;
+            return value!;
         }
 
         var availibility = IsVehicleAvailable(vehicle);
@@ -34,7 +34,7 @@ static class VehicleAvailibility
 
         if (!availibility.InApFile)
         {
-            var vehicleDirectory = new FileInfo(Path.Combine(Properties.Settings.Default.TsPath, "Assets", xmlPath)).Directory.FullName;
+            var vehicleDirectory = new FileInfo(Path.Combine(Properties.Settings.Default.TsPath, "Assets", xmlPath)).Directory!.FullName;
             var imagePath = Path.Combine(vehicleDirectory, "LocoInformation", "image.png");
             if (File.Exists(imagePath)) _vehicleImageTable[xmlPath] = imagePath;
             else _vehicleImageTable[xmlPath] = "/LocoSwap;component/Resources/PreviewNotAvailable.png";
@@ -44,9 +44,9 @@ static class VehicleAvailibility
 
         try
         {
-            using (var zipFile = ZipFile.OpenRead(availibility.ApPath))
+            using (var zipFile = ZipFile.OpenRead(availibility.ApPath!))
             {
-                var components = availibility.PathWithinAp.Split('/');
+                var components = availibility.PathWithinAp!.Split('/');
                 var componentsList = components.ToList();
                 componentsList.RemoveAt(componentsList.Count - 1);
                 componentsList.Add("LocoInformation");
@@ -83,7 +83,7 @@ static class VehicleAvailibility
 
     public static string GetVehicleDisplayName(Vehicle vehicle)
     {
-        if (_vehicleDisplayNameTable.TryGetValue(vehicle.XmlPath, out string value)) return value;
+        if (_vehicleDisplayNameTable.TryGetValue(vehicle.XmlPath, out string? value)) return value!;
         Log.Debug("GetVehicleDisplayName: {0} is not in table, looking up..", vehicle.XmlPath);
         var binPath = Path.ChangeExtension(vehicle.XmlPath, "bin");
         try
@@ -140,7 +140,7 @@ static class VehicleAvailibility
         foreach (XElement cCSVItem in cCSVItems)
         {
             if (cCSVItem.Element("Name") is null) continue;
-            list.Add(cCSVItem.Element("Name").Value);
+            list.Add(cCSVItem.Element("Name")!.Value);
         }
         _numberingListCache[location] = list;
         return _numberingListCache[location];

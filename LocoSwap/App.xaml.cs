@@ -37,7 +37,7 @@ public partial class App : Application
                 rollOnFileSizeLimit: false)
             .CreateLogger();
 
-        Log.Debug("LocoSwap version {0} starting up..", Assembly.GetEntryAssembly().GetName().Version.ToString());
+        Log.Debug("LocoSwap version {0} starting up..", Assembly.GetEntryAssembly()!.GetName().Version!.ToString());
 
         MigrateLegacySettings();
 
@@ -97,7 +97,7 @@ public partial class App : Application
           );
 
         string[] args = Environment.GetCommandLineArgs();
-        string scenarioPath = null;
+        string? scenarioPath = null;
         int? consistIndex = null;
         int? vehicleIndex = null;
         int i = 1;
@@ -130,8 +130,8 @@ public partial class App : Application
             i++;
         }
 
-        string routeId = null;
-        string scenarioId = null;
+        string? routeId = null;
+        string? scenarioId = null;
         if (scenarioPath is not null && Directory.Exists(scenarioPath))
         {
             var scenarioDir = new DirectoryInfo(scenarioPath);
@@ -219,10 +219,10 @@ public partial class App : Application
             if (legacyPath is null) return;
 
             var doc = XDocument.Load(legacyPath);
-            string Get(string name)
+            string? Get(string name)
             {
                 var setting = doc.Descendants("setting")
-                    .FirstOrDefault(e => (string)e.Attribute("name") == name);
+                    .FirstOrDefault(e => (string?)e.Attribute("name") == name);
                 return setting?.Element("value")?.Value;
             }
 
@@ -247,7 +247,7 @@ public partial class App : Application
                 using var sr = new StringReader(presetValue);
                 using var reader = XmlReader.Create(sr);
                 var serializer = new XmlSerializer(typeof(SwapPreset));
-                Settings.Default.Preset = (SwapPreset)serializer.Deserialize(reader);
+                Settings.Default.Preset = (SwapPreset?)serializer.Deserialize(reader) ?? new SwapPreset();
             }
 
             Settings.Default.UpgradeRequired = false;
@@ -334,7 +334,7 @@ public partial class App : Application
         }
     }
 
-    private static void ReportUnhandledException(Exception exception, string source)
+    private static void ReportUnhandledException(Exception? exception, string source)
     {
         try
         {

@@ -11,9 +11,9 @@ namespace LocoSwap;
 
 public class Route : ModelBase
 {
-    private XDocument RouteProperties;
-    private string _id;
-    private string _name;
+    private XDocument RouteProperties = new();
+    private string _id = string.Empty;
+    private string _name = string.Empty;
     private bool _isFavorite;
     public string Id
     {
@@ -96,7 +96,7 @@ public class Route : ModelBase
                     try
                     {
 
-                        ZipArchiveEntry apEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == "RouteProperties.xml");
+                        ZipArchiveEntry? apEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == "RouteProperties.xml");
                         if (apEntry is null) continue;
                         string extractPath = Path.Combine(Utilities.GetTempDir(), "RouteProperties.xml");
                         apEntry.ExtractToFile(extractPath, true);
@@ -119,10 +119,10 @@ public class Route : ModelBase
         }
         RouteProperties = XmlDocumentLoader.Load(xmlToLoad);
 
-        XElement displayName = RouteProperties.XPathSelectElement("/cRouteProperties/DisplayName/Localisation-cUserLocalisedString");
+        XElement? displayName = RouteProperties.XPathSelectElement("/cRouteProperties/DisplayName/Localisation-cUserLocalisedString");
         Name = Utilities.DetermineDisplayName(displayName);
 
-        XElement workshopId = RouteProperties.XPathSelectElement("/cRouteProperties/WorkshopId");
+        XElement? workshopId = RouteProperties.XPathSelectElement("/cRouteProperties/WorkshopId");
         if (workshopId is not null)
         {
             IsWorkshop = workshopId.Value != "0";
@@ -137,7 +137,7 @@ public class Route : ModelBase
                 using FileStream fs = File.Open(dbPath, FileMode.Open);
                 using XmlReader reader = XmlReader.Create(fs);
                 XmlSerializer serializer = new(typeof(List<SerializableScenarioDb>));
-                var listOfScenarioCompletionsFromLocalDb = (List<SerializableScenarioDb>)serializer.Deserialize(reader);
+                var listOfScenarioCompletionsFromLocalDb = (List<SerializableScenarioDb>?)serializer.Deserialize(reader) ?? [];
 
                 foreach (SerializableScenarioDb scenarioCompletionFromLocalDb in listOfScenarioCompletionsFromLocalDb)
                 {
@@ -243,7 +243,7 @@ public class Route : ModelBase
                 try
                 {
                     using ZipArchive zipFile = ZipFile.OpenRead(apPath);
-                    ZipArchiveEntry apEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == "RouteProperties.xml");
+                    ZipArchiveEntry? apEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == "RouteProperties.xml");
                     containsRouteProperties = apEntry is not null;
                 }
                 catch (InvalidDataException e)
@@ -268,8 +268,8 @@ public class Route : ModelBase
 
 public class SerializableScenarioDb
 {
-    public string Key {get; set;}
-    public string Value {get; set;}
+    public string Key { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
     public SerializableScenarioDb()
     {
     }

@@ -25,18 +25,18 @@ public sealed class VehicleGenerator
             doc = XDocument.Parse(xmlDoc.OuterXml);
         }
 
-        var cOwnedEntity = doc.Root;
+        var cOwnedEntity = doc.Root!;
         XElement typeSpecificElement = vehicle.Type switch
         {
-            VehicleType.Engine => cOwnedEntity.Element("Component").Element("cEngine"),
-            VehicleType.Wagon => cOwnedEntity.Element("Component").Element("cWagon"),
-            VehicleType.Tender => cOwnedEntity.Element("Component").Element("cTender"),
+            VehicleType.Engine => cOwnedEntity.Element("Component")!.Element("cEngine")!,
+            VehicleType.Wagon => cOwnedEntity.Element("Component")!.Element("cWagon")!,
+            VehicleType.Tender => cOwnedEntity.Element("Component")!.Element("cTender")!,
             _ => throw new InvalidDataException("Unknown vehicle type!"),
         };
-        typeSpecificElement.Element("UniqueNumber").SetValue(retVehicle.Number);
+        typeSpecificElement.Element("UniqueNumber")!.SetValue(retVehicle.Number);
 
-        var followers = typeSpecificElement.Element("Followers");
-        var prevFollowers = prevElem.Element("Component").Descendants("Followers").First().Elements("Network-cTrackFollower");
+        var followers = typeSpecificElement.Element("Followers")!;
+        var prevFollowers = prevElem.Element("Component")!.Descendants("Followers").First().Elements("Network-cTrackFollower");
         foreach (var cTrackFollower in prevFollowers)
         {
             var newFollower = new XElement(cTrackFollower);
@@ -44,7 +44,7 @@ public sealed class VehicleGenerator
         }
 
         XElement cEntityContainer = cOwnedEntity
-            .Element("Component").Element("cEntityContainer").Element("StaticChildrenMatrix");
+            .Element("Component")!.Element("cEntityContainer")!.Element("StaticChildrenMatrix")!;
         for (var i = 0; i < vehicle.EntityCount; i++)
         {
             var newNode = Utilities.GenerateEntityContainerItem();
@@ -52,7 +52,7 @@ public sealed class VehicleGenerator
         }
 
         XElement cCargoComponent = cOwnedEntity
-            .Element("Component").Element("cCargoComponent").Element("InitialLevel");
+            .Element("Component")!.Element("cCargoComponent")!.Element("InitialLevel")!;
         for (var i = 0; i < vehicle.CargoCount; i++)
         {
             var newNode = Utilities.GenerateCargoComponentItem(
@@ -61,10 +61,10 @@ public sealed class VehicleGenerator
             cCargoComponent.Add(newNode);
         }
 
-        var cPosOri = new XElement(prevElem.Element("Component").Element("cPosOri"));
-        cOwnedEntity.Element("Component").Add(cPosOri);
+        var cPosOri = new XElement(prevElem.Element("Component")!.Element("cPosOri")!);
+        cOwnedEntity.Element("Component")!.Add(cPosOri);
 
-        cOwnedEntity.Element("Name").SetValue(vehicle.Name);
+        cOwnedEntity.Element("Name")!.SetValue(vehicle.Name);
 
         var idElements = cOwnedEntity
             .DescendantsAndSelf()
@@ -77,30 +77,30 @@ public sealed class VehicleGenerator
             elem.SetAttributeValue(Namespace + "id", id);
         }
 
-        var entityId = cOwnedEntity.Element("EntityID");
+        var entityId = cOwnedEntity.Element("EntityID")!;
         entityId.Add(Utilities.GenerateCGUID());
 
         XElement cAbsoluteBlueprintID = cOwnedEntity
-            .Element("BlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
+            .Element("BlueprintID")!.Element("iBlueprintLibrary-cAbsoluteBlueprintID")!;
         cAbsoluteBlueprintID
-            .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider")
+            .Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!
             .SetValue(vehicle.Provider);
         cAbsoluteBlueprintID
-            .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product")
+            .Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!
             .SetValue(vehicle.Product);
-        cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.BlueprintId);
+        cAbsoluteBlueprintID.Element("BlueprintID")!.SetValue(vehicle.BlueprintId);
 
         if (vehicle.IsReskin)
         {
             cAbsoluteBlueprintID = cOwnedEntity
-                .Element("ReskinBlueprintID").Element("iBlueprintLibrary-cAbsoluteBlueprintID");
+                .Element("ReskinBlueprintID")!.Element("iBlueprintLibrary-cAbsoluteBlueprintID")!;
             cAbsoluteBlueprintID
-                .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Provider")
+                .Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Provider")!
                 .SetValue(vehicle.ReskinProvider);
             cAbsoluteBlueprintID
-                .Element("BlueprintSetID").Element("iBlueprintLibrary-cBlueprintSetID").Element("Product")
+                .Element("BlueprintSetID")!.Element("iBlueprintLibrary-cBlueprintSetID")!.Element("Product")!
                 .SetValue(vehicle.ReskinProduct);
-            cAbsoluteBlueprintID.Element("BlueprintID").SetValue(vehicle.ReskinBlueprintId);
+            cAbsoluteBlueprintID.Element("BlueprintID")!.SetValue(vehicle.ReskinBlueprintId);
         }
 
         return (cOwnedEntity, retVehicle);

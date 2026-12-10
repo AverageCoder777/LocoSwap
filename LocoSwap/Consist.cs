@@ -12,9 +12,9 @@ public enum ConsistVehicleExistance
 public class Consist : ModelBase
 {
     private int _idx;
-    private string _name;
+    private string _name = string.Empty;
     private ConsistVehicleExistance _isComplete;
-    private List<ScenarioVehicle> _vehicles;
+    private List<ScenarioVehicle> _vehicles = [];
     private bool _isPlayerConsist;
     public int Idx
     {

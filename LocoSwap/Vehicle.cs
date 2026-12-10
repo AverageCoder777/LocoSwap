@@ -18,17 +18,17 @@ public enum VehicleExistance
 }
 public class Vehicle : ModelBase
 {
-    private string _provider;
-    private string _product;
-    private string _blueprintId;
+    private string _provider = string.Empty;
+    private string _product = string.Empty;
+    private string _blueprintId = string.Empty;
 
     private bool _isReskin;
-    private string _reskinProvider;
-    private string _reskinProduct;
-    private string _reskinBlueprintId;
+    private string _reskinProvider = string.Empty;
+    private string _reskinProduct = string.Empty;
+    private string _reskinBlueprintId = string.Empty;
 
-    private string _name;
-    private string _displayName;
+    private string _name = string.Empty;
+    private string _displayName = string.Empty;
     private VehicleType _type;
     private VehicleExistance _exists;
     public string Provider

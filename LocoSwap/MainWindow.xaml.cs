@@ -18,16 +18,16 @@ namespace LocoSwap;
 public partial class MainWindow : Window, IDisposable
 {
     private bool _isClosing;
-    private GridViewColumn _routeSortColumn;
+    private GridViewColumn _routeSortColumn = null!;
     private ListSortDirection? _routeSortDirection;
-    private GridViewColumn _scenarioSortColumn;
+    private GridViewColumn _scenarioSortColumn = null!;
     private ListSortDirection? _scenarioSortDirection;
     private readonly FileSystemWatcher _watcher;
     public ObservableCollection<Route> Routes { get; } = [];
     public ObservableCollection<Scenario> Scenarios { get; } = [];
     public string WindowTitle { get; set; } = "LocoSwap";
     private bool _disposed;
-    public MainWindow(string routeId = null, string scenarioId = null, int? consistIndex = null, int? vehicleIndex = null)
+    public MainWindow(string? routeId = null, string? scenarioId = null, int? consistIndex = null, int? vehicleIndex = null)
     {
         InitializeComponent();
         _isClosing = false;
@@ -35,7 +35,7 @@ public partial class MainWindow : Window, IDisposable
         UpdateColumnVisibility();
 
         DataContext = this;
-        WindowTitle = "LocoSwap " + Assembly.GetEntryAssembly().GetName().Version.ToString();
+        WindowTitle = "LocoSwap " + Assembly.GetEntryAssembly()!.GetName().Version!.ToString();
 
         var routes = Route.ListAllRoutes();
 
@@ -98,7 +98,7 @@ public partial class MainWindow : Window, IDisposable
         Closed += On_MainWindow_Closed;
     }
 
-    private void On_MainWindow_Closed(object sender, EventArgs e)
+    private void On_MainWindow_Closed(object? sender, EventArgs e)
     {
         _isClosing = true;
         Dispose();
@@ -147,7 +147,7 @@ public partial class MainWindow : Window, IDisposable
 
         if (sender is not ListView listView) return;
 
-        string propertyName = null;
+        string? propertyName = null;
         if (column.DisplayMemberBinding is Binding binding)
         {
             propertyName = binding.Path?.Path;
@@ -183,11 +183,12 @@ public partial class MainWindow : Window, IDisposable
         view.SortDescriptions.Add(new SortDescription(propertyName, currentDirection.Value));
     }
 
-    private void Route_PropertyChanged(object sender, PropertyChangedEventArgs e)
+    private void Route_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == "IsFavorite")
         {
-            Route route = sender as Route;
+            Route? route = sender as Route;
+            if (route is null) return;
             StringCollection favorite = Settings.Default.FavoriteRoutes ?? [];
             if (Settings.Default.FavoriteRoutes is null) Settings.Default.FavoriteRoutes = favorite;
             if (route.IsFavorite)
@@ -295,7 +296,7 @@ public partial class MainWindow : Window, IDisposable
         {
             try
             {
-                string directory = scenario.ScenarioDirectory;
+                string? directory = scenario.ScenarioDirectory;
 
                 if (!Directory.Exists(directory))
                 {
@@ -406,7 +407,8 @@ public partial class MainWindow : Window, IDisposable
         if (string.IsNullOrEmpty(RouteFilterTextbox.Text))
             return true;
 
-        Route candidateRoute = item as Route;
+        Route? candidateRoute = item as Route;
+        if (candidateRoute is null) return true;
 
         string[] filteredProperties = [
                 candidateRoute.Id,
@@ -421,7 +423,8 @@ public partial class MainWindow : Window, IDisposable
 
     private bool ScenarioFilter(object item)
     {
-        Scenario candidateScenario = item as Scenario;
+        Scenario? candidateScenario = item as Scenario;
+        if (candidateScenario is null) return true;
 
         // Hide played scenarios ?
         if (HidePlayedScenariosCheckbox.IsChecked == true && (
@@ -533,7 +536,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void AddColumnIfNotExists(GridViewColumn column)
     {
-        GridView gridView = ScenarioList.View as GridView;
+        GridView? gridView = ScenarioList.View as GridView;
         if (gridView is not null && !gridView.Columns.Contains(column))
         {
             gridView.Columns.Insert(0, column);
@@ -546,7 +549,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void RemoveColumnIfExists(GridViewColumn column)
     {
-        GridView gridView = ScenarioList.View as GridView;
+        GridView? gridView = ScenarioList.View as GridView;
         if (gridView is not null && gridView.Columns.Contains(column))
         {
             gridView.Columns.Remove(column);

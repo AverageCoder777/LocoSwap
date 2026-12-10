@@ -122,19 +122,19 @@ internal static class Utilities
 
     private static readonly string[] LocalisedNames = ["English", "French", "Italian", "German", "Spanish", "Dutch", "Polish", "Russian", "Key"];
 
-    public static void CopyUserLocalisedString(XElement dest, XElement orig)
+    public static void CopyUserLocalisedString(XElement? dest, XElement? orig)
     {
         if (dest is null || orig is null) return;
         foreach (var name in LocalisedNames)
         {
-            XElement destName = dest.Element(name);
-            XElement origName = orig.Element(name);
+            XElement? destName = dest.Element(name);
+            XElement? origName = orig.Element(name);
             if (destName is not null && origName is not null)
             {
                 destName.Value = origName.Value;
             }
         }
-        dest.Element("Other").Elements().Remove();
+        dest.Element("Other")!.Elements().Remove();
     }
 
     private static readonly FrozenDictionary<string, string> LangConversionTable =
@@ -150,18 +150,18 @@ internal static class Utilities
                 { "ru", "Russian" }
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
-    public static string DetermineDisplayName(XElement localisedString)
+    public static string DetermineDisplayName(XElement? localisedString)
     {
         if (localisedString is null) return "";
 
         var lang = Settings.Default.Language;
         if (string.IsNullOrEmpty(lang)) lang = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName;
         var convertedLang = "en";
-        if (LangConversionTable.TryGetValue(lang, out string value))
+        if (LangConversionTable.TryGetValue(lang, out string? value))
         {
-            convertedLang = value;
+            convertedLang = value ?? convertedLang;
         }
-        XElement preferredElement = localisedString.Element(convertedLang);
+        XElement? preferredElement = localisedString.Element(convertedLang);
         if (preferredElement is not null)
         {
             if (!string.IsNullOrEmpty(preferredElement.Value)) return preferredElement.Value;
@@ -235,7 +235,7 @@ internal static class Utilities
     public static void OpenManual()
     {
         var baseDir = AppContext.BaseDirectory;
-        string manualFileName = sourceArray.Select(f => Path.Combine(baseDir, f))
+        string? manualFileName = sourceArray.Select(f => Path.Combine(baseDir, f))
             .FirstOrDefault(File.Exists);
 
         if (manualFileName is null)

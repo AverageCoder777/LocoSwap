@@ -6,10 +6,10 @@ namespace LocoSwap;
 [SettingsSerializeAs(SettingsSerializeAs.Xml)]
 public class SwapPresetItem : ModelBase
 {
-    public string TargetName { get; set; }
-    public string TargetXmlPath { get; set; }
-    public string NewName { get; set; }
-    public string NewXmlPath { get; set; }
+    public string TargetName { get; set; } = string.Empty;
+    public string TargetXmlPath { get; set; } = string.Empty;
+    public string NewName { get; set; } = string.Empty;
+    public string NewXmlPath { get; set; } = string.Empty;
     public float NewLength { get; set; }
 }
 
@@ -23,7 +23,7 @@ public class SwapPreset
         return List.Any((item) => item.TargetXmlPath.Equals(targetXmlPath, System.StringComparison.OrdinalIgnoreCase));
     }
 
-    public SwapPresetItem Find(string targetXmlPath)
+    public SwapPresetItem? Find(string targetXmlPath)
     {
         return List.Where((item) => item.TargetXmlPath.Equals(targetXmlPath, System.StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
     }

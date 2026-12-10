@@ -7,7 +7,7 @@ namespace LocoSwap;
 
 public partial class SwapPresetWindow : Window
 {
-    public event EventHandler ApplyClicked;
+    public event EventHandler? ApplyClicked;
     public IReadOnlyList<SwapPresetItem> SelectedItems
     {
         get => [.. PresetList.SelectedItems.Cast<SwapPresetItem>()];
@@ -49,7 +49,8 @@ public partial class SwapPresetWindow : Window
         if (string.IsNullOrEmpty(PresetsFilterTextbox.Text))
             return true;
 
-        SwapPresetItem candidateSwapPresetItem = item as SwapPresetItem;
+        SwapPresetItem? candidateSwapPresetItem = item as SwapPresetItem;
+        if (candidateSwapPresetItem is null) return true;
 
         string[] filteredProperties = [
                 candidateSwapPresetItem.NewName,

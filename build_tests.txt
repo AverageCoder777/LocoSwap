@@ -1,0 +1,14 @@
+﻿  Определение проектов для восстановления...
+  Все проекты обновлены для восстановления.
+  LocoSwap.Language -> E:\Документы\GitHub\LocoSwap\LocoSwap.Language\bin\Debug\net11.0\LocoSwap.Language.dll
+  LocoSwap -> E:\Документы\GitHub\LocoSwap\LocoSwap\bin\Debug\net11.0-windows\LocoSwap.dll
+      Finished `release` profile [optimized] target(s) in 0.05s
+E:\Документы\GitHub\LocoSwap\LocoSwap.Tests\LogicTests.cs(20,26): error CS0122: "Utilities" недоступен из-за его уровня защиты. [E:\Документы\GitHub\LocoSwap\LocoSwap.Tests\LocoSwap.Tests.csproj]
+
+Ошибка сборки.
+
+E:\Документы\GitHub\LocoSwap\LocoSwap.Tests\LogicTests.cs(20,26): error CS0122: "Utilities" недоступен из-за его уровня защиты. [E:\Документы\GitHub\LocoSwap\LocoSwap.Tests\LocoSwap.Tests.csproj]
+    Предупреждений: 0
+    Ошибок: 1
+
+Прошло времени 00:00:03.57

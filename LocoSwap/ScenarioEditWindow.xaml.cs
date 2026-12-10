@@ -18,13 +18,13 @@ public partial class ScenarioEditWindow : Window, IDisposable
 {
     internal sealed class ScenarioViewModel : ModelBase
     {
-        private Route _route;
+        private Route _route = null!;
         public Route Route
         {
             get => _route;
             set => SetProperty(ref _route, value);
         }
-        private Scenario _scenario;
+        private Scenario _scenario = null!;
         public Scenario Scenario
         {
             get => _scenario;
@@ -72,9 +72,9 @@ public partial class ScenarioEditWindow : Window, IDisposable
     private readonly ScenarioViewModel ViewModel;
     private int? pendingConsistIndex;
     private int? pendingVehicleIndex;
-    private CancellationTokenSource ScanCancellationTokenSource;
+    private CancellationTokenSource? ScanCancellationTokenSource;
     private bool _isClosing;
-    private SwapPresetWindow PresetWindow;
+    private SwapPresetWindow? PresetWindow;
     private bool _disposed;
 
     public ScenarioEditWindow(string routeId, Scenario scenario)
@@ -89,7 +89,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
         ReadScenario();
         Closed += On_ScenarioEditWindow_Closed;
     }
-    private void On_ScenarioEditWindow_Closed(object sender, EventArgs e)
+    private void On_ScenarioEditWindow_Closed(object? sender, EventArgs e)
     {
         Dispose();
     }
@@ -146,7 +146,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
             return true;
 
         return AvailableVehicleFilterTextbox.Text.Split(' ').All(
-            filterToken => (item as AvailableVehicle).DisplayName?.IndexOf(filterToken, StringComparison.OrdinalIgnoreCase) >= 0
+            filterToken => (item as AvailableVehicle)?.DisplayName?.IndexOf(filterToken, StringComparison.OrdinalIgnoreCase) >= 0
             );
     }
     private void EmptyAvailableVehicleFilter_Click(object sender, RoutedEventArgs e)
@@ -252,8 +252,8 @@ public partial class ScenarioEditWindow : Window, IDisposable
 
         TreeView dt = DirectoryTree;
         // Start with the first level
-        DirectoryItem currentItem = null;
-        TreeViewItem currentTreeViewItem = null;
+        DirectoryItem? currentItem = null;
+        TreeViewItem? currentTreeViewItem = null;
         int index = 0;
 
         while (index < splittedPath.Length)
@@ -264,14 +264,14 @@ public partial class ScenarioEditWindow : Window, IDisposable
             {
                 // If currentItem is null, it means we are at the beginning or the previous item was not found.
                 // We need to find the corresponding item in the TreeView.
-                currentItem = (DirectoryItem)dt.ItemContainerGenerator.Items
-                    .FirstOrDefault(p => ((DirectoryItem)p).Name == currentDirectoryName);
+                currentItem = dt.ItemContainerGenerator.Items
+                    .FirstOrDefault(p => ((DirectoryItem)p).Name == currentDirectoryName) as DirectoryItem;
 
                 if (currentItem is not null)
                 {
                     // If the item is found, get the corresponding TreeViewItem.
                     currentItem.PopulateSubDirectories();
-                    currentTreeViewItem = (TreeViewItem)dt.ItemContainerGenerator.ContainerFromItem(currentItem);
+                    currentTreeViewItem = dt.ItemContainerGenerator.ContainerFromItem(currentItem) as TreeViewItem;
 
                     if (currentTreeViewItem is not null)
                     {
@@ -286,14 +286,14 @@ public partial class ScenarioEditWindow : Window, IDisposable
             {
                 // If currentItem is not null, it means we have already found the previous item.
                 // We can now search for the corresponding subdirectory.
-                DirectoryItem subdirectory = currentItem.SubDirectories
+                DirectoryItem? subdirectory = currentItem.SubDirectories
                     .FirstOrDefault(p => p.Name == currentDirectoryName);
 
                 if (subdirectory is not null)
                 {
                     // If the subdirectory is found, get the corresponding TreeViewItem.
                     subdirectory.PopulateSubDirectories();
-                    currentTreeViewItem = (TreeViewItem)currentTreeViewItem.ItemContainerGenerator.ContainerFromItem(subdirectory);
+                    currentTreeViewItem = currentTreeViewItem?.ItemContainerGenerator.ContainerFromItem(subdirectory) as TreeViewItem;
 
                     if (currentTreeViewItem is not null)
                     {
@@ -325,13 +325,13 @@ public partial class ScenarioEditWindow : Window, IDisposable
         // Focus to avoid undesired scroll to previously selected node
         tvi.Focus();
 
-        DirectoryItem selected = tvi.Header as DirectoryItem;
-        selected.PopulateSubDirectories();
+        DirectoryItem? selected = tvi.Header as DirectoryItem;
+        selected?.PopulateSubDirectories();
     }
 
     private void ScanButton_Click(object sender, RoutedEventArgs e)
     {
-        DirectoryItem selected = DirectoryTree.SelectedItem as DirectoryItem;
+        DirectoryItem? selected = DirectoryTree.SelectedItem as DirectoryItem;
         if (selected is null)
         {
             MessageBox.Show(
@@ -364,7 +364,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
         ViewModel.LoadingInformation = LocoSwap.Language.Resources.scanning_bin_files;
 
         // Disable sorting while scanning; re-enable and refresh once at the end.
-        CollectionViewSource availableVehiclesSource = null;
+        CollectionViewSource? availableVehiclesSource = null;
         try
         {
             availableVehiclesSource = (CollectionViewSource)Resources["AvailableVehiclesSource"];
@@ -477,7 +477,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
                                     entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)).ToList();
                             }
 
-                            basePath = Path.GetDirectoryName(item.value).Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
+                            basePath = Path.GetDirectoryName(item.value)!.Replace(Settings.Default.TsPath + "\\Assets\\", "", StringComparison.OrdinalIgnoreCase);
                             foreach (var binEntry in binEntries)
                             {
                                 using var entryStream = binEntry.Open();
@@ -712,7 +712,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
             vehicle.CopyFrom(newVehicle);
             ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, newVehicle);
             ViewModel.Scenario.ChangeVehicleNumber(consist.Idx, vehicle.Idx, vehicle.Number);
-            vehicle.PossibleSubstitutionDisplayName = null;
+            vehicle.PossibleSubstitutionDisplayName = string.Empty;
         }
         consist.DetermineCompletenessAfterReplace();
     }
@@ -723,7 +723,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
         {
             ViewModel.LoadingInformation = LocoSwap.Language.Resources.saving_scenario;
             ViewModel.LoadingProgress = 20;
-            Exception saveError = null;
+            Exception? saveError = null;
             var task = Task.Run(() =>
             {
                 try
@@ -840,7 +840,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
                     vehicle.CopyFrom(newVehicle);
                     ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, newVehicle);
                     ViewModel.Scenario.ChangeVehicleNumber(consist.Idx, vehicle.Idx, vehicle.Number);
-                    vehicle.PossibleSubstitutionDisplayName = null;
+                    vehicle.PossibleSubstitutionDisplayName = string.Empty;
 
                     consist.DetermineCompletenessAfterReplace();
                 }
@@ -943,9 +943,9 @@ public partial class ScenarioEditWindow : Window, IDisposable
         PresetWindow.Show();
     }
 
-    private void PresetWindow_ApplyClicked(object sender, EventArgs e)
+    private void PresetWindow_ApplyClicked(object? sender, EventArgs e)
     {
-        var selectedPresetRules = PresetWindow.SelectedItems;
+        var selectedPresetRules = PresetWindow!.SelectedItems;
         Dictionary<string, AvailableVehicle> availableVehicles = [];
         foreach (var item in selectedPresetRules)
         {
@@ -973,7 +973,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
                 vehicle.CopyFrom(availableVehicles[rule.NewXmlPath]);
                 ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, availableVehicles[rule.NewXmlPath]);
                 ViewModel.Scenario.ChangeVehicleNumber(consist.Idx, vehicle.Idx, vehicle.Number);
-                vehicle.PossibleSubstitutionDisplayName = null;
+                vehicle.PossibleSubstitutionDisplayName = string.Empty;
 
                 consist.DetermineCompletenessAfterReplace();
             }
@@ -985,7 +985,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void PresetWindow_Closed(object sender, EventArgs e)
+    private void PresetWindow_Closed(object? sender, EventArgs e)
     {
         PresetWindow = null;
     }
@@ -1056,8 +1056,8 @@ public partial class ScenarioEditWindow : Window, IDisposable
                 if (dir.Name.Length > 0 && char.ToLowerInvariant(dir.Name[0]) == ch)
                 {
                     dir.IsSelected = true;
-                    TreeViewItem tvi = DirectoryTree.ItemContainerGenerator.ContainerFromItem(dir) as TreeViewItem;
-                    tvi.BringIntoView();
+                    TreeViewItem? tvi = DirectoryTree.ItemContainerGenerator.ContainerFromItem(dir) as TreeViewItem;
+                    tvi?.BringIntoView();
                     break;
                 }
             }
@@ -1111,7 +1111,7 @@ public partial class ScenarioEditWindow : Window, IDisposable
                             vehicle.CopyFrom(availableVehicles[item.NewXmlPath]);
                             ViewModel.Scenario.ReplaceVehicle(consist.Idx, vehicle.Idx, availableVehicles[item.NewXmlPath]);
                             ViewModel.Scenario.ChangeVehicleNumber(consist.Idx, vehicle.Idx, vehicle.Number);
-                            vehicle.PossibleSubstitutionDisplayName = null;
+                            vehicle.PossibleSubstitutionDisplayName = string.Empty;
                             consist.DetermineCompletenessAfterReplace();
                         }
                     }

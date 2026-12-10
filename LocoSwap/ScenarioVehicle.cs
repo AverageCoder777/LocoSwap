@@ -3,9 +3,9 @@ namespace LocoSwap;
 public class ScenarioVehicle : Vehicle
 {
     private int _idx;
-    private string _number;
+    private string _number = string.Empty;
     private bool _flipped;
-    private string _possibleSubstitutionDisplayName;
+    private string _possibleSubstitutionDisplayName = string.Empty;
 
     public int Idx
     {

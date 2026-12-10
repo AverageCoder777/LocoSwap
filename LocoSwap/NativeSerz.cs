@@ -53,7 +53,7 @@ internal sealed class VehicleBinMetadata
     [JsonPropertyName("isReskin")]
     public bool IsReskin { get; set; }
     [JsonPropertyName("reskin")]
-    public NativeReskinMetadata Reskin { get; set; }
+    public NativeReskinMetadata? Reskin { get; set; }
 }
 
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
@@ -72,14 +72,14 @@ internal static partial class NativeSerz
     public static NativeParseResult ParseVehicleBin(string path, string language)
     {
         if (TryParseVehicleBin(path, language, out var metadata, out var error))
-            return new NativeParseSuccess(metadata);
+            return new NativeParseSuccess(metadata!);
         return new NativeParseFailure(error ?? "unknown");
     }
 
     public static NativeParseResult ParseVehicleBytes(byte[] data, string language)
     {
         if (TryParseVehicleBytes(data, language, out var metadata, out var error))
-            return new NativeParseSuccess(metadata);
+            return new NativeParseSuccess(metadata!);
         return new NativeParseFailure(error ?? "unknown");
     }
     #pragma warning disable CA5393
@@ -99,7 +99,7 @@ internal static partial class NativeSerz
     private static partial void ls_serz_free_string(IntPtr ptr);
     #pragma warning restore CA5393
 
-    public static bool TryParseVehicleBin(string path, string language, out VehicleBinMetadata metadata, out string error)
+    public static bool TryParseVehicleBin(string path, string language, out VehicleBinMetadata? metadata, out string? error)
     {
         metadata = null;
         error = null;
@@ -116,7 +116,7 @@ internal static partial class NativeSerz
                 error = $"native status {status}";
                 return false;
             }
-            string json = Marshal.PtrToStringUTF8(outPtr);
+            string json = Marshal.PtrToStringUTF8(outPtr) ?? string.Empty;
             ls_serz_free_string(outPtr);
             outPtr = IntPtr.Zero;
             metadata = JsonSerializer.Deserialize(json, NativeSerzJsonContext.Default.VehicleBinMetadata);
@@ -145,7 +145,7 @@ internal static partial class NativeSerz
         }
     }
 
-    public static bool TryParseVehicleBytes(byte[] data, string language, out VehicleBinMetadata metadata, out string error)
+    public static bool TryParseVehicleBytes(byte[] data, string language, out VehicleBinMetadata? metadata, out string? error)
     {
         metadata = null;
         error = null;
@@ -168,7 +168,7 @@ internal static partial class NativeSerz
                 error = $"native status {status}";
                 return false;
             }
-            string json = Marshal.PtrToStringUTF8(outPtr);
+            string json = Marshal.PtrToStringUTF8(outPtr) ?? string.Empty;
             ls_serz_free_string(outPtr);
             outPtr = IntPtr.Zero;
             metadata = JsonSerializer.Deserialize(json, NativeSerzJsonContext.Default.VehicleBinMetadata);

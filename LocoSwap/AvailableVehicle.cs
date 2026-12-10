@@ -12,10 +12,10 @@ public class AvailableVehicle : Vehicle
     private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
     private static readonly ConcurrentDictionary<string, VehicleBinMetadata> _metadataCache = new(StringComparer.OrdinalIgnoreCase);
 
-    private List<(string Capacity, string AltEncoding)>? _cargoComponents;
+    private List<(string Capacity, string AltEncoding)> _cargoComponents = [];
     private int _entityCount;
-    private List<string> _numberingList;
-    private XElement _nameLocalisedString;
+    private List<string> _numberingList = [];
+    private XElement _nameLocalisedString = new("Localisation-cUserLocalisedString");
     internal List<(string Capacity, string AltEncoding)> CargoComponents
     {
         get => _cargoComponents;
@@ -49,7 +49,7 @@ public class AvailableVehicle : Vehicle
         InitializeAsync(binPath, acceptReskin, CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    public static Task<AvailableVehicle> CreateAsync(string binPath, bool acceptReskin = true, byte[] data = null, CancellationToken cancellationToken = default)
+    public static Task<AvailableVehicle> CreateAsync(string binPath, bool acceptReskin = true, byte[]? data = null, CancellationToken cancellationToken = default)
     {
         return Task.Run(async () =>
         {
@@ -59,7 +59,7 @@ public class AvailableVehicle : Vehicle
         }, cancellationToken);
     }
 
-    private async Task InitializeAsync(string binPath, bool acceptReskin, CancellationToken cancellationToken, byte[] data = null)
+    private async Task InitializeAsync(string binPath, bool acceptReskin, CancellationToken cancellationToken, byte[]? data = null)
     {
         string[] binPathComponents = binPath.Split('\\');
         Provider = binPathComponents[0];
@@ -67,10 +67,10 @@ public class AvailableVehicle : Vehicle
         BlueprintId = Path.ChangeExtension(string.Join("\\", binPathComponents.Skip(2)), "xml");
         Exists = VehicleExistance.Found;
 
-        _metadataCache.TryGetValue(binPath, out VehicleBinMetadata metadata);
+        _metadataCache.TryGetValue(binPath, out VehicleBinMetadata? metadata);
 
         string actualBinPath = Path.Combine(Properties.Settings.Default.TsPath, "Assets", binPath);
-        byte[] actualData = data;
+        byte[]? actualData = data;
 
         if (metadata is null)
         {
@@ -86,7 +86,7 @@ public class AvailableVehicle : Vehicle
                 {
                     try
                     {
-                        await using var zipFile = await ZipFile.OpenReadAsync(selfAvalibility.ApPath, cancellationToken);
+                        await using var zipFile = await ZipFile.OpenReadAsync(selfAvalibility.ApPath!, cancellationToken);
                         var binEntry = zipFile.Entries.FirstOrDefault(entry => entry.FullName == selfAvalibility.PathWithinAp) ?? throw new FileNotFoundException("Unable to load vehicle: bin file not found within .ap file");
                         var baseName = Path.GetFileNameWithoutExtension(selfAvalibility.PathWithinAp);
                         var tempName = $"{baseName}-{Random.Shared.Next(10000, 99999)}.bin";
@@ -241,11 +241,11 @@ public class AvailableVehicle : Vehicle
                 Log.Debug("Failed to load vehicle blueprint: {0}", e);
                 throw new InvalidDataException("Failed to load vehicle blueprint");
             }
-            IEnumerable<XElement> blueprints = from item in document.Root.Descendants()
+            IEnumerable<XElement> blueprints = from item in document.Root!.Descendants()
                                                where item.Name == "cEngineBlueprint" || item.Name == "cWagonBlueprint" || item.Name == "cReskinBlueprint" || item.Name == "cTenderBlueprint"
                                                select item;
             XElement blueprint = blueprints.FirstOrDefault() ?? throw new InvalidDataException("The blueprint is not an engine, wagen or reskin");
-            Name = blueprint.Element("Name").Value;
+            Name = blueprint.Element("Name")!.Value;
 
             DisplayName = Name;
             XElement displayNameNode = document.Root.Descendants("DisplayName").Elements("Localisation-cUserLocalisedString").First();
@@ -275,7 +275,7 @@ public class AvailableVehicle : Vehicle
 
                 try
                 {
-                    XElement reskinAssetBpId = blueprint.Element("ReskinAssetBpId");
+                    XElement reskinAssetBpId = blueprint.Element("ReskinAssetBpId")!;
                     Provider = reskinAssetBpId.Descendants("Provider").First().Value;
                     Product = reskinAssetBpId.Descendants("Product").First().Value;
                     BlueprintId = reskinAssetBpId.Descendants("BlueprintID").First().Value;
@@ -309,7 +309,7 @@ public class AvailableVehicle : Vehicle
             EntityCount = document.Root.Descendants("cEntityContainerBlueprint-sChild").Count();
 
             CargoComponents = [];
-            XElement cargoDef = document.Root.Descendants("CargoDef").FirstOrDefault();
+            XElement? cargoDef = document.Root.Descendants("CargoDef").FirstOrDefault();
             if (cargoDef is not null)
             {
                 foreach (var cBulkCargoDef in cargoDef.Elements())
@@ -320,7 +320,7 @@ public class AvailableVehicle : Vehicle
                     {
                         tuple = (
                             capacity.Value,
-                            capacity.Attribute(Namespace + "alt_encoding").Value);
+                            capacity.Attribute(Namespace + "alt_encoding")!.Value);
                     }
                     CargoComponents.Add(tuple);
                 }
@@ -328,7 +328,7 @@ public class AvailableVehicle : Vehicle
 
             try
             {
-                var location = document.Root.Descendants("NumberingList").FirstOrDefault().Element("cCSVContainer").Element("CsvFile").Value;
+                var location = document.Root.Descendants("NumberingList").FirstOrDefault()!.Element("cCSVContainer")!.Element("CsvFile")!.Value;
                 NumberingList = VehicleAvailibility.GetNumberingList(location);
             }
             catch (Exception)
