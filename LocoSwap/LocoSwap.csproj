@@ -11,7 +11,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>

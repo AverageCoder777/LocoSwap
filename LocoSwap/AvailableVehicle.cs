@@ -12,7 +12,7 @@ public class AvailableVehicle : Vehicle
     private static readonly XNamespace Namespace = "http://www.kuju.com/TnT/2003/Delta";
     private static readonly ConcurrentDictionary<string, VehicleBinMetadata> _metadataCache = new(StringComparer.OrdinalIgnoreCase);
 
-    private List<(string Capacity, string AltEncoding)> _cargoComponents;
+    private List<(string Capacity, string AltEncoding)>? _cargoComponents;
     private int _entityCount;
     private List<string> _numberingList;
     private XElement _nameLocalisedString;
