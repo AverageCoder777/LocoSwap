@@ -266,7 +266,7 @@ public class Route : ModelBase
     }
 }
 
-internal class SerializableScenarioDb
+public class SerializableScenarioDb
 {
     public string Key;
     public string Value;

@@ -23,8 +23,8 @@ public partial class MainWindow : Window
     private GridViewColumn _scenarioSortColumn;
     private ListSortDirection? _scenarioSortDirection;
     private FileSystemWatcher _watcher;
-    internal ObservableCollection<Route> Routes { get; } = [];
-    internal ObservableCollection<Scenario> Scenarios { get; } = [];
+    public ObservableCollection<Route> Routes { get; } = [];
+    public ObservableCollection<Scenario> Scenarios { get; } = [];
     public string WindowTitle { get; set; } = "LocoSwap";
     public MainWindow(string routeId = null, string scenarioId = null, int? consistIndex = null, int? vehicleIndex = null)
     {
@@ -98,11 +98,15 @@ public partial class MainWindow : Window
 
     private void On_MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        CollectionView RouteListview = (CollectionView)CollectionViewSource.GetDefaultView(RouteList.ItemsSource);
-        RouteListview.Filter = RouteFilter;
+        if (CollectionViewSource.GetDefaultView(RouteList.ItemsSource) is CollectionView routeListView)
+        {
+            routeListView.Filter = RouteFilter;
+        }
 
-        CollectionView ScenarioListview = (CollectionView)CollectionViewSource.GetDefaultView(ScenarioList.ItemsSource);
-        ScenarioListview.Filter = ScenarioFilter;
+        if (CollectionViewSource.GetDefaultView(ScenarioList.ItemsSource) is CollectionView scenarioListView)
+        {
+            scenarioListView.Filter = ScenarioFilter;
+        }
     }
 
     private void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
