@@ -186,4 +186,51 @@ internal static partial class NativeSerz
             if (langPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(langPtr);
         }
     }
+
+    public static bool TryParseBinToXml(string path, out string? xml, out string? error)
+    {
+        xml = null;
+        error = null;
+        IntPtr pathPtr = IntPtr.Zero;
+        IntPtr outPtr = IntPtr.Zero;
+        try
+        {
+            pathPtr = Marshal.StringToCoTaskMemUTF8(path);
+            LsSerzStatus status = ls_serz_parse_bin_to_xml(pathPtr, out outPtr);
+            if (status != LsSerzStatus.Ok)
+            {
+                error = $"native status {status}";
+                return false;
+            }
+            xml = Marshal.PtrToStringUTF8(outPtr);
+            if (string.IsNullOrEmpty(xml))
+            {
+                error = "empty xml";
+                return false;
+            }
+            return true;
+        }
+        catch (DllNotFoundException e)
+        {
+            error = e.Message;
+            return false;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+            return false;
+        }
+        finally
+        {
+            if (outPtr != IntPtr.Zero) ls_serz_free_string(outPtr);
+            if (pathPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(pathPtr);
+        }
+    }
+
+    #pragma warning disable CA5393
+    [LibraryImport("locoswap_serz")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    private static partial LsSerzStatus ls_serz_parse_bin_to_xml(IntPtr path, out IntPtr outXml);
+    #pragma warning restore CA5393
 }

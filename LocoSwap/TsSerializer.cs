@@ -25,11 +25,46 @@ static class TsSerializer
     }
     public static XDocument Load(string binPath)
     {
+        if (NativeSerz.UseNativeSerz && NativeSerz.TryParseBinToXml(binPath, out string? xml, out _) && xml is not null)
+        {
+            try
+            {
+                return XDocument.Parse(xml);
+            }
+            catch (XmlException)
+            {
+                Log.Debug("Native serz XML parse failed for {0}, falling back to serz.exe", binPath);
+            }
+        }
         return XmlDocumentLoader.Load(BinToXml(binPath));
     }
 
     public static async Task<XDocument> LoadAsync(string binPath, CancellationToken cancellationToken = default)
     {
+        if (NativeSerz.UseNativeSerz)
+        {
+            string? xml = await Task.Run(() =>
+            {
+                if (NativeSerz.TryParseBinToXml(binPath, out string? nativeXml, out _) && nativeXml is not null)
+                {
+                    return nativeXml;
+                }
+                return null;
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (xml is not null)
+            {
+                try
+                {
+                    return XDocument.Parse(xml);
+                }
+                catch (XmlException)
+                {
+                    Log.Debug("Native serz XML parse failed for {0}, falling back to serz.exe", binPath);
+                }
+            }
+        }
+
         string xmlPath = await BinToXmlAsync(binPath, cancellationToken).ConfigureAwait(false);
         return XmlDocumentLoader.Load(xmlPath);
     }
