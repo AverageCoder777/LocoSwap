@@ -12,8 +12,8 @@
         Width="1420"
         MinWidth="1280"
         MinHeight="820"
-         Closed="Window_Closed"
-         KeyDown="Window_KeyDown">
+        Closed="Window_Closed"
+        KeyDown="Window_KeyDown">
     <Window.Resources>
         <converters:VehicleStatusToImageConverter x:Key="VehicleStatusToImageConverter"/>
         <converters:ConsistStatusToImageConverter x:Key="ConsistStatusToImageConverter"/>
@@ -89,7 +89,8 @@
                                 <Setter TargetName="Bd"
                                         Property="BorderBrush"
                                         Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
-                                <Setter Property="Foreground"
+                                <Setter TargetName="Bd"
+                                        Property="TextElement.Foreground"
                                         Value="{DynamicResource TextFillColorDisabledBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -126,11 +127,11 @@
                 <Trigger Property="IsEnabled"
                          Value="False">
                     <Setter Property="Background"
-                            Value="#1B242E"/>
+                            Value="{DynamicResource ControlFillColorDisabledBrush}"/>
                     <Setter Property="BorderBrush"
-                            Value="#2A313A"/>
+                            Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
                     <Setter Property="Foreground"
-                            Value="#5C6773"/>
+                            Value="{DynamicResource TextFillColorDisabledBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -192,10 +193,10 @@
                                      Value="True">
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
-                                        Value="#263445"/>
+                                        Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                                 <Setter TargetName="Presenter"
                                         Property="TextElement.Foreground"
-                                        Value="#FFFFFF"/>
+                                        Value="{DynamicResource TextFillColorPrimaryBrush}"/>
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
@@ -220,10 +221,10 @@
                                 </MultiTrigger.Conditions>
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
-                                        Value="#2A3B4C"/>
+                                        Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
                                 <Setter TargetName="Presenter"
                                         Property="TextElement.Foreground"
-                                        Value="#E6EDF3"/>
+                                        Value="{DynamicResource TextFillColorPrimaryBrush}"/>
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -245,9 +246,9 @@
                 <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
                                  Color="#FFFFFF"/>
                 <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
-                                 Color="#2A3B4C"/>
+                                 Color="#D8E2EE"/>
                 <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}"
-                                 Color="#E6EDF3"/>
+                                 Color="#1F2328"/>
             </Style.Resources>
         </Style>
     </Window.Resources>
@@ -269,7 +270,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0">
+            <Grid Grid.Column="0" VerticalAlignment="Center">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="6"/>
@@ -289,10 +290,11 @@
                 <TextBox Grid.Row="0"
                          Grid.Column="2"
                          Text="{Binding Route.Name, Mode=OneWay}"
+                         ToolTip="{Binding Route.Name, Mode=OneWay}"
                          IsReadOnly="True"
                          Focusable="False"
                          VerticalContentAlignment="Center"
-                         Padding="6,4"/>
+                         Padding="6,5"/>
 
                 <Label Grid.Row="2"
                        Grid.Column="0"
@@ -302,10 +304,11 @@
                 <TextBox Grid.Row="2"
                          Grid.Column="2"
                          Text="{Binding Scenario.Name, Mode=OneWay}"
+                         ToolTip="{Binding Scenario.Name, Mode=OneWay}"
                          IsReadOnly="True"
                          Focusable="False"
                          VerticalContentAlignment="Center"
-                         Padding="6,4"/>
+                         Padding="6,5"/>
             </Grid>
 
             <Grid Grid.Column="2"
@@ -376,10 +379,10 @@
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1*"
-                                  MinWidth="250"/>
+                                  MinWidth="270"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="1*"
-                                  MinWidth="250"/>
+                                  MinWidth="260"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="420"/>
                 <ColumnDefinition Width="10"/>
@@ -390,24 +393,26 @@
             <!-- КОЛОНКА 1: Поезда в сценарии -->
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="30"/>
                     <RowDefinition Height="6"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0"
-                      MinHeight="28">
+                      VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="6"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Label Grid.Column="0"
-                           Content="{x:Static lang:Resources.consists_in_scenario}"
-                           VerticalAlignment="Center"
-                           Padding="0"/>
+                    <TextBlock Grid.Column="0"
+                               Text="{x:Static lang:Resources.consists_in_scenario}"
+                               ToolTip="{x:Static lang:Resources.consists_in_scenario}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
                     <Button Grid.Column="2"
-                            Content="{x:Static lang:Resources.apply_all_rules}">
+                            Content="{x:Static lang:Resources.apply_all_rules}"
+                            VerticalAlignment="Center">
                         <Button.Style>
                             <Style TargetType="{x:Type Button}"
                                    BasedOn="{StaticResource UnifiedButtonStyle}">
@@ -465,16 +470,16 @@
             <!-- КОЛОНКА 2: Подвижной состав в выбранном поезде -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="30"/>
                     <RowDefinition Height="6"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Label Grid.Row="0"
-                       Content="{x:Static lang:Resources.vehicles_in_selected_consist}"
-                       VerticalAlignment="Center"
-                       Padding="0"
-                       MinHeight="28"/>
+                <TextBlock Grid.Row="0"
+                           Text="{x:Static lang:Resources.vehicles_in_selected_consist}"
+                           ToolTip="{x:Static lang:Resources.vehicles_in_selected_consist}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
 
                 <ListBox Grid.Row="2"
                          ItemsSource="{Binding Vehicles}"
@@ -547,8 +552,10 @@
                         <TextBox Grid.Row="0"
                                  Grid.Column="2"
                                  Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=VehicleListBox}"
+                                 ToolTip="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=VehicleListBox}"
                                  IsReadOnly="True"
-                                 Padding="5,3"/>
+                                 VerticalContentAlignment="Center"
+                                 Padding="5,4"/>
 
                         <Label Grid.Row="2"
                                Grid.Column="0"
@@ -565,7 +572,8 @@
                             <TextBox Grid.Column="0"
                                      Text="{Binding SelectedItem.Number, ElementName=VehicleListBox, Mode=OneWay}"
                                      IsReadOnly="True"
-                                     Padding="5,3"/>
+                                     VerticalContentAlignment="Center"
+                                     Padding="5,4"/>
                             <CheckBox Grid.Column="2"
                                       Content="{x:Static lang:Resources.flipped}"
                                       VerticalAlignment="Center"
@@ -583,7 +591,8 @@
                                  Text="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=VehicleListBox, StringFormat='\\Assets\\\{0\}'}"
                                  ToolTip="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=VehicleListBox, StringFormat='\\Assets\\\{0\}'}"
                                  IsReadOnly="True"
-                                 Padding="5,3"/>
+                                 VerticalContentAlignment="Center"
+                                 Padding="5,4"/>
 
                         <Grid Grid.Row="6"
                               Grid.Column="0"
@@ -595,7 +604,6 @@
                             <Image Grid.Column="0"
                                    Source="{Binding SelectedItem, Mode=OneWay, ElementName=VehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
                                    Stretch="Uniform"
-                                   MaxHeight="135"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1"
@@ -753,8 +761,10 @@
                         <TextBox Grid.Row="0"
                                  Grid.Column="2"
                                  Text="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=AvailableVehicleListBox}"
+                                 ToolTip="{Binding SelectedItem.DisplayName, Mode=OneWay, ElementName=AvailableVehicleListBox}"
                                  IsReadOnly="True"
-                                 Padding="5,3"/>
+                                 VerticalContentAlignment="Center"
+                                 Padding="5,4"/>
 
                         <Label Grid.Row="2"
                                Grid.Column="0"
@@ -766,14 +776,14 @@
                                  Text="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=AvailableVehicleListBox, StringFormat='\\Assets\\\{0\}'}"
                                  ToolTip="{Binding SelectedItem.DisplayXmlPath, Mode=OneWay, ElementName=AvailableVehicleListBox, StringFormat='\\Assets\\\{0\}'}"
                                  IsReadOnly="True"
-                                 Padding="5,3"/>
+                                 VerticalContentAlignment="Center"
+                                 Padding="5,4"/>
 
                         <Image Grid.Row="4"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="3"
+                               Grid.Column="0"
+                               Grid.ColumnSpan="3"
                                Source="{Binding SelectedItem, Mode=OneWay, ElementName=AvailableVehicleListBox, Converter={StaticResource VehicleImageSourceConverter}}"
                                Stretch="Uniform"
-                               MaxHeight="135"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"/>
 
@@ -791,7 +801,7 @@
             <!-- КОЛОНКА 4: Чем заменить -->
             <Grid Grid.Column="6">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="30"/>
                     <RowDefinition Height="6"/>
                     <RowDefinition Height="1.05*"/>
                     <RowDefinition Height="8"/>
@@ -802,11 +812,11 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Label Grid.Row="0"
-                       Content="{x:Static lang:Resources.replace_with}"
-                       VerticalAlignment="Center"
-                       Padding="0"
-                       MinHeight="28"/>
+                <TextBlock Grid.Row="0"
+                           Text="{x:Static lang:Resources.replace_with}"
+                           ToolTip="{x:Static lang:Resources.replace_with}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
 
                 <TreeView Grid.Row="2"
                           x:Name="DirectoryTree"
@@ -864,7 +874,7 @@
                              Name="AvailableVehicleFilterTextbox"
                              TextChanged="AvailableVehiclesFilterTextChanged"
                              VerticalContentAlignment="Center"
-                             Padding="5,3"/>
+                             Padding="5,4"/>
                     <Button Grid.Column="4"
                             Content="✕"
                             Padding="0"
