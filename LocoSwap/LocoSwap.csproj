@@ -1,18 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AnalysisLevel>latest-all</AnalysisLevel>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <UseWPF>true</UseWPF>
-    <RootNamespace>LocoSwap</RootNamespace>
     <AssemblyName>LocoSwap</AssemblyName>
     <ApplicationIcon>Resources\icon_128.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <Nullable>enable</Nullable>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
@@ -30,8 +28,17 @@
     <None Update="Properties\Settings.settings" Generator="SettingsSingleFileGenerator" LastGenOutput="Settings.Designer.cs" />
   </ItemGroup>
   <Target Name="BuildNativeSerz" BeforeTargets="Build">
-    <Exec Command="cmd /c &quot;set PATH=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\bin\Hostx64\x64;%PATH% &amp;&amp; set LIB=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\lib\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.28000.0\um\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.28000.0\ucrt\x64 &amp;&amp; cargo build --release&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)..\native\locoswap_serz" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\native\locoswap_serz\target\release\locoswap_serz.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
-  </Target></Project>
+  <PropertyGroup>
+    <RustProjectDir>$(MSBuildThisFileDirectory)..\native\locoswap_serz</RustProjectDir>
+    <VsWherePath>$([System.Environment]::GetFolderPath(SpecialFolder.ProgramFilesX86))\Microsoft Visual Studio\Installer\vswhere.exe</VsWherePath>
+  </PropertyGroup>
+
+  <Exec Command="for /f &quot;usebackq tokens=*&quot; %%i in (`&quot;$(VsWherePath)&quot; -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call &quot;%%i\VC\Auxiliary\Build\vcvars64.bat&quot; &amp;&amp; cargo build --release"
+        WorkingDirectory="$(RustProjectDir)" />
+
+  <Copy SourceFiles="$(RustProjectDir)\target\release\locoswap_serz.dll"
+        DestinationFolder="$(TargetDir)"
+        SkipUnchangedFiles="true" />
+</Target></Project>
 
 

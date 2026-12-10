@@ -13,6 +13,10 @@
   * Implicit usings enabled in the main project
   * Consistent `is`/`is not null` checks and blueprint-kind pattern matching in `AvailableVehicle`
   * Micro-optimizations: static frozen lookup tables in `Utilities`, null-safe `CargoCount`
+  * Collection-expression arguments now pass explicit capacity/comparer in `Utilities` (visited set) and `Route.ToggleArchive` (scenario DB entries)
+  * Nullable objects are now clearly defined in accordance with the latest practices
+  * CSProj file cleaned from useless properties
+
 
 # CHANGELOG 1.8.1.0 (09-12-2026)
 * Minor bug fixes in code and various exclusive .NET11 optimizations

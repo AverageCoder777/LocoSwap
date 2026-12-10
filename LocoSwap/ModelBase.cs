@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace LocoSwap;
 
-public class ModelBase : INotifyPropertyChanged
+public closed class ModelBase : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     protected virtual void OnPropertyChanged(PropertyChangedEventArgs e) => PropertyChanged?.Invoke(this, e);

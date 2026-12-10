@@ -213,7 +213,7 @@ public class Route : ModelBase
                 })
                 .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 
-            List<SerializableScenarioDb> entries = new List<SerializableScenarioDb>(mergedScenarioCompletionDb.Count);
+            List<SerializableScenarioDb> entries = [with(capacity: mergedScenarioCompletionDb.Count)];
             foreach (string key in mergedScenarioCompletionDb.Keys)
             {
                 entries.Add(new SerializableScenarioDb(key, mergedScenarioCompletionDb[key]));

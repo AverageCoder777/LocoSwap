@@ -19,7 +19,7 @@ internal static class Utilities
 
         var stack = new Stack<string>();
         stack.Push(root);
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> visited = [with(StringComparer.OrdinalIgnoreCase)];
 
         while (stack.Count > 0)
         {
