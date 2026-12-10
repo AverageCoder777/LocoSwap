@@ -1,75 +1,96 @@
-<Window x:Class="LocoSwap.SwapPresetWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:p="clr-namespace:LocoSwap.Properties"
-        xmlns:lang="clr-namespace:LocoSwap.Language;assembly=LocoSwap.Language"
-        mc:Ignorable="d"
-        Title="{x:Static lang:Resources.replacement_rules_management}" Height="379" Width="600" MinWidth="500" MinHeight="320">
+<Window
+    x:Class="LocoSwap.SwapPresetWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:lang="clr-namespace:LocoSwap.Language;assembly=LocoSwap.Language"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:p="clr-namespace:LocoSwap.Properties"
+    Title="{x:Static lang:Resources.replacement_rules_management}"
+    Width="600"
+    Height="379"
+    MinWidth="500"
+    MinHeight="320"
+    mc:Ignorable="d">
     <Window.Resources>
         <DataTemplate x:Key="FirstCell">
             <StackPanel Orientation="Horizontal">
-                <CheckBox IsChecked="{Binding Path=IsSelected, 
-                          RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ListViewItem}}}"/>
+                <CheckBox IsChecked="{Binding Path=IsSelected, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ListViewItem}}}" />
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="FindCell">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding TargetName}" ToolTip="{Binding TargetXmlPath}"/>
+                <TextBlock Text="{Binding TargetName}" ToolTip="{Binding TargetXmlPath}" />
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ReplaceWithCell">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding NewName}" ToolTip="{Binding NewXmlPath}"/>
+                <TextBlock Text="{Binding NewName}" ToolTip="{Binding NewXmlPath}" />
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-            <Label Content="{x:Static lang:Resources.filter}" VerticalAlignment="Center"/>
-            <TextBox Name="PresetsFilterTextbox" TextChanged="PresetsFilter_TextChanged" Margin="8,0,0,0" MinWidth="160" VerticalAlignment="Center"/>
-            <Button Margin="8,0,0,0" MinWidth="24" MinHeight="24" Padding="0" Click="EmptyPresetFilter_Click" VerticalAlignment="Center" Cursor="Hand">
+        <StackPanel
+            Grid.Row="0"
+            Margin="0,0,0,8"
+            Orientation="Horizontal">
+            <Label VerticalAlignment="Center" Content="{x:Static lang:Resources.filter}" />
+            <TextBox
+                Name="PresetsFilterTextbox"
+                MinWidth="160"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                TextChanged="PresetsFilter_TextChanged" />
+            <Button
+                MinWidth="24"
+                MinHeight="24"
+                Margin="8,0,0,0"
+                Padding="0"
+                VerticalAlignment="Center"
+                Click="EmptyPresetFilter_Click"
+                Cursor="Hand">
                 <Button.Style>
                     <Style TargetType="Button">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="BorderBrush" Value="Transparent"/>
-                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Bd"
-                                            Background="{TemplateBinding Background}"
-                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                            CornerRadius="3">
-                                        <Path x:Name="IconPath"
-                                              Width="10"
-                                              Height="10"
-                                              Stretch="Uniform"
-                                              Stroke="#9AA5B1"
-                                              StrokeThickness="1.7"
-                                              StrokeStartLineCap="Round"
-                                              StrokeEndLineCap="Round"
-                                              Data="M 2,2 L 8,8 M 8,2 L 2,8"/>
+                                    <Border
+                                        x:Name="Bd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="3">
+                                        <Path
+                                            x:Name="IconPath"
+                                            Width="10"
+                                            Height="10"
+                                            Data="M 2,2 L 8,8 M 8,2 L 2,8"
+                                            Stretch="Uniform"
+                                            Stroke="#9AA5B1"
+                                            StrokeEndLineCap="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="1.7" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#3A2429"/>
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A"/>
+                                            <Setter TargetName="Bd" Property="Background" Value="#3A2429" />
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FF6B7A" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#4D2A32"/>
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF"/>
+                                            <Setter TargetName="Bd" Property="Background" Value="#4D2A32" />
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#FFFFFF" />
                                         </Trigger>
                                         <Trigger Property="IsEnabled" Value="False">
-                                            <Setter TargetName="IconPath" Property="Stroke" Value="#555E68"/>
+                                            <Setter TargetName="IconPath" Property="Stroke" Value="#555E68" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -80,26 +101,55 @@
             </Button>
         </StackPanel>
 
-        <ListView x:Name="PresetList" Grid.Row="1" ItemsSource="{Binding Source={x:Static p:Settings.Default}, Path=Preset.List, Mode=OneWay}" SelectionMode="Multiple">
+        <ListView
+            x:Name="PresetList"
+            Grid.Row="1"
+            ItemsSource="{Binding Source={x:Static p:Settings.Default}, Path=Preset.List, Mode=OneWay}"
+            SelectionMode="Multiple">
             <ListView.View>
                 <GridView>
-                    <GridViewColumn CellTemplate="{StaticResource FirstCell}" Width="30"/>
-                    <GridViewColumn CellTemplate="{StaticResource FindCell}" Header="{x:Static lang:Resources.rule_find}" Width="254"/>
-                    <GridViewColumn CellTemplate="{StaticResource ReplaceWithCell}" Header="{x:Static lang:Resources.rule_replace}" Width="254" />
+                    <GridViewColumn Width="30" CellTemplate="{StaticResource FirstCell}" />
+                    <GridViewColumn
+                        Width="254"
+                        CellTemplate="{StaticResource FindCell}"
+                        Header="{x:Static lang:Resources.rule_find}" />
+                    <GridViewColumn
+                        Width="254"
+                        CellTemplate="{StaticResource ReplaceWithCell}"
+                        Header="{x:Static lang:Resources.rule_replace}" />
                 </GridView>
             </ListView.View>
         </ListView>
 
         <Grid Grid.Row="2" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" x:Name="ApplyButton" Content="{x:Static lang:Resources.apply}" MinWidth="110" Padding="10,2" Click="ApplyButton_Click"/>
-            <Button Grid.Column="1" x:Name="DeleteButton" Content="{x:Static lang:Resources.delete}" MinWidth="110" Padding="10,2" Margin="8,0,0,0" Click="DeleteButton_Click"/>
-            <Button Grid.Column="3" x:Name="CloseButton" Content="{x:Static lang:Resources.close}" MinWidth="75" Padding="10,2" Click="CloseButton_Click"/>
+            <Button
+                x:Name="ApplyButton"
+                Grid.Column="0"
+                MinWidth="110"
+                Padding="10,2"
+                Click="ApplyButton_Click"
+                Content="{x:Static lang:Resources.apply}" />
+            <Button
+                x:Name="DeleteButton"
+                Grid.Column="1"
+                MinWidth="110"
+                Margin="8,0,0,0"
+                Padding="10,2"
+                Click="DeleteButton_Click"
+                Content="{x:Static lang:Resources.delete}" />
+            <Button
+                x:Name="CloseButton"
+                Grid.Column="3"
+                MinWidth="75"
+                Padding="10,2"
+                Click="CloseButton_Click"
+                Content="{x:Static lang:Resources.close}" />
         </Grid>
     </Grid>
 </Window>
