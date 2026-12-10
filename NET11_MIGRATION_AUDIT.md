@@ -1,8 +1,8 @@
 # .NET 11 Migration Audit — LocoSwap
 
-Date: 2026-12-09  
-Scope: LocoSwap WPF app, LocoSwap.Language library, LocoSwap.Tests  
-Current target: `net11.0-windows` / `net11.0`  
+Date: 2026-12-09
+Scope: LocoSwap WPF app, LocoSwap.Language library, LocoSwap.Tests
+Current target: `net11.0-windows` / `net11.0`
 Status: Migration and modernization complete.
 
 ## 1. Summary
@@ -29,8 +29,8 @@ Status: Migration and modernization complete.
 - LINQ `FullJoin` in `Route.ToggleArchive`.
 - Corrected stale `net8.0` migration audit content.
 - Micro-optimizations: static frozen lookup tables in `Utilities`, null-safe `CargoCount`.
+- Global nullable elements fixed.
 
 ## 3. Deferred
 
-- Global nullable enablement remains incremental/file-by-file.
 - Closed hierarchies, extension indexers, labeled break/continue, and collection-expression arguments remain optional.
