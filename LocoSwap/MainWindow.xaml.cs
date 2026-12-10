@@ -276,7 +276,7 @@ public partial class MainWindow : Window, IDisposable
     {
         string routeId = ((Route)RouteList.SelectedItem).Id;
         Scenario scenario = (Scenario)ScenarioList.SelectedItem;
-        #pragma warning disable CA2000
+#pragma warning disable CA2000
         var window = new ScenarioEditWindow(routeId, scenario);
         try
         {
@@ -287,7 +287,7 @@ public partial class MainWindow : Window, IDisposable
             window.Dispose();
             throw;
         }
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
     }
 
     private void OpenScenarioDirButton_Click(object sender, RoutedEventArgs e)
@@ -351,9 +351,9 @@ public partial class MainWindow : Window, IDisposable
         {
             if (RouteList.SelectedItem is null) return;
             string routeId = ((Route)RouteList.SelectedItem).Id;
-            #pragma warning disable CA2000
+#pragma warning disable CA2000
             new ScenarioEditWindow(routeId, scenario).Show();
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
         }
     }
 

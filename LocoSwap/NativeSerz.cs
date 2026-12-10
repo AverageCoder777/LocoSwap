@@ -82,7 +82,7 @@ internal static partial class NativeSerz
             return new NativeParseSuccess(metadata!);
         return new NativeParseFailure(error ?? "unknown");
     }
-    #pragma warning disable CA5393
+#pragma warning disable CA5393
     [LibraryImport("locoswap_serz")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
@@ -97,7 +97,7 @@ internal static partial class NativeSerz
     [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     private static partial void ls_serz_free_string(IntPtr ptr);
-    #pragma warning restore CA5393
+#pragma warning restore CA5393
 
     public static bool TryParseVehicleBin(string path, string language, out VehicleBinMetadata? metadata, out string? error)
     {
@@ -227,10 +227,10 @@ internal static partial class NativeSerz
         }
     }
 
-    #pragma warning disable CA5393
+#pragma warning disable CA5393
     [LibraryImport("locoswap_serz")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     private static partial LsSerzStatus ls_serz_parse_bin_to_xml(IntPtr path, out IntPtr outXml);
-    #pragma warning restore CA5393
+#pragma warning restore CA5393
 }

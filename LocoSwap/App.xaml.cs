@@ -7,8 +7,8 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Threading;
-using System.Xml.Linq;
 using System.Xml;
+using System.Xml.Linq;
 using System.Xml.Serialization;
 using LocoSwap.Properties;
 using Serilog;
@@ -150,7 +150,7 @@ public partial class App : Application
             if (routeId is not null && scenarioId is not null)
             {
                 var scenario = new Scenario(new Route(routeId), scenarioId, "");
-                #pragma warning disable CA2000
+#pragma warning disable CA2000
                 var w = new ScenarioEditWindow(routeId, scenario);
                 try
                 {
@@ -165,7 +165,7 @@ public partial class App : Application
                     w.Dispose();
                     throw;
                 }
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
             }
             else
             {

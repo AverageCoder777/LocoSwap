@@ -7,7 +7,7 @@ using Serilog;
 
 namespace LocoSwap;
 
-    internal readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string? ApPath, string? PathWithinAp);
+internal readonly record struct VehicleAvailibilityResult(bool Available, bool InApFile, string? ApPath, string? PathWithinAp);
 static class VehicleAvailibility
 {
 

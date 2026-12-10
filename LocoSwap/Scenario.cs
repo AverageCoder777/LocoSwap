@@ -306,7 +306,7 @@ public class Scenario : ModelBase
                 }
             }
 
-                IEnumerable<XElement> vehicles = consist.Element("RailVehicles")!.Descendants("cOwnedEntity");
+            IEnumerable<XElement> vehicles = consist.Element("RailVehicles")!.Descendants("cOwnedEntity");
             foreach (var vehicleRow in vehicles.Select((value, i) => (value, i)))
             {
                 int vehicleIdx = vehicleRow.i;
@@ -412,8 +412,8 @@ public class Scenario : ModelBase
     {
         XElement rBlueprintSetPreLoad = ScenarioProperties.Root!.Element("RBlueprintSetPreLoad")!;
         IEnumerable<XElement> entriesFound = from item in rBlueprintSetPreLoad.Elements("iBlueprintLibrary-cBlueprintSetID")
-                                              where item.Element("Provider")!.Value.ToString() == provider &&
-                                                    item.Element("Product")!.Value.ToString() == product
+                                             where item.Element("Provider")!.Value.ToString() == provider &&
+                                                   item.Element("Product")!.Value.ToString() == product
                                              select item;
         if (entriesFound.FirstOrDefault() is not null) return;
 
@@ -655,8 +655,8 @@ public class Scenario : ModelBase
 
         var cConsistOperations = ScenarioXml.Root.Descendants("cConsistOperations");
         var operationTargetNumbers = (from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
-                                     where item.Value == originalNumber
-                                     select item).ToList();
+                                      where item.Value == originalNumber
+                                      select item).ToList();
         Log.Debug("{0} matching instructions found", operationTargetNumbers.Count);
         foreach (XElement e in operationTargetNumbers)
         {
@@ -760,8 +760,8 @@ public class Scenario : ModelBase
 
         var cConsistOperations = ScenarioXml.Root.Descendants("cConsistOperations");
         var operationTargetNumbers = (from item in cConsistOperations.Elements("DeltaTarget").Elements("cDriverInstructionTarget").Elements("RailVehicleNumber").Elements("e")
-                                     where item.Value == originalNumber
-                                     select item).ToList();
+                                      where item.Value == originalNumber
+                                      select item).ToList();
         Log.Debug("{0} matching instructions found", operationTargetNumbers.Count);
         foreach (XElement e in operationTargetNumbers)
         {
