@@ -1,3 +1,7 @@
+# CHANGELOG 1.7.0.1 (15-12-2026)
+* Fixed scenario saving after editing
+* Added more debug information and error handling for file manipulation
+
 # CHANGELOG 1.7.0.0 (10-12-2026)
 * Now the program startup command accepts parameters through which you can set the opening of a special route and an editing scenario window at once. Needed for external launch (TSC Check tool)
 * Ported project to .NET 11 (net11.0-windows / net11.0)
