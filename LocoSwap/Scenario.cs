@@ -841,10 +841,31 @@ public class Scenario : ModelBase
         var scenarioPropertiesFileName = Path.Combine(ScenarioDirectory, "ScenarioProperties.xml");
         var scenarioPropertiesBackupFileName = Path.Combine(ScenarioDirectory, $"ScenarioPropertiesBackup-{timestamp}.xml");
 
-        File.Copy(scenarioFileName, scenarioBackupFileName);
-        File.Copy(scenarioPropertiesFileName, scenarioPropertiesBackupFileName);
+        var tempScenarioBin = Path.Combine(Utilities.GetTempDir(), "Scenario.bin");
+        if (!File.Exists(tempScenarioBin))
+        {
+            throw new InvalidOperationException($"serz.exe failed to create Scenario.bin in temp directory: {tempScenarioBin}");
+        }
 
-        File.Copy(Path.Combine(Utilities.GetTempDir(), "Scenario.bin"), scenarioFileName, true);
+        if (File.Exists(scenarioFileName))
+        {
+            File.Copy(scenarioFileName, scenarioBackupFileName);
+        }
+        else
+        {
+            Log.Warning("Original Scenario.bin not found at {0}, skipping backup", scenarioFileName);
+        }
+
+        if (File.Exists(scenarioPropertiesFileName))
+        {
+            File.Copy(scenarioPropertiesFileName, scenarioPropertiesBackupFileName);
+        }
+        else
+        {
+            Log.Warning("Original ScenarioProperties.xml not found at {0}, skipping backup", scenarioPropertiesFileName);
+        }
+
+        File.Copy(tempScenarioBin, scenarioFileName, true);
         File.Copy(propertiesXmlPath, scenarioPropertiesFileName, true);
     }
 

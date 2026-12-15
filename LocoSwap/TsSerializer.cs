@@ -102,6 +102,8 @@ static class TsSerializer
         timeoutCts.CancelAfter(60000);
 
         ProcessStartInfo startInfo = CreateStartInfo(tempBinPath);
+        // Set working directory to temp dir so serz.exe can find the bin file by relative path
+        startInfo.WorkingDirectory = Path.GetDirectoryName(tempBinPath)!;
         ProcessTextOutput output;
         try
         {
@@ -121,6 +123,12 @@ static class TsSerializer
         {
             Log.Warning("serz failed ({ExitCode}): {Stderr}", exitCode, stderr);
             throw new InvalidOperationException($"serz failed ({exitCode}): {stderr}");
+        }
+        // serz.exe has a bug: returns exit code 0 even when it fails to open input file
+        if (stdout.Contains("Could not open input file", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Error("serz.exe reported 'Could not open input file' but returned exit code 0");
+            throw new InvalidOperationException("serz.exe could not open input file (bug: returns exit code 0 on failure)");
         }
         if (!string.IsNullOrWhiteSpace(stderr))
             Log.Warning("serz stderr: {Stderr}", stderr);
@@ -142,14 +150,21 @@ static class TsSerializer
             NewLineHandling = NewLineHandling.None
         };
 
-        using FileStream stream = new(xmlPath, FileMode.Create);
+        using (FileStream stream = new(xmlPath, FileMode.Create))
         using (XmlWriter writer = XmlWriter.Create(stream, xmlWriterSettings))
         {
             document.Save(writer);
         }
-        stream.Flush();
+
+        // Verify XML file was created and is accessible
+        if (!File.Exists(xmlPath))
+        {
+            throw new InvalidOperationException($"Failed to create XML file at: {xmlPath}");
+        }
 
         ProcessStartInfo saveStartInfo = CreateStartInfo(xmlPath);
+        // Set working directory to temp dir so serz.exe can find the XML file by relative path
+        saveStartInfo.WorkingDirectory = Path.GetDirectoryName(xmlPath)!;
         ProcessTextOutput saveOutput;
         try
         {
@@ -162,14 +177,28 @@ static class TsSerializer
         string stdout = saveOutput.StandardOutput;
         string stderr = saveOutput.StandardError;
         Log.Debug("Serz output: {0}", stdout);
+        Log.Debug("Serz stderr: {0}", stderr);
+        Log.Debug("Serz exit code: {0}", saveOutput.ExitStatus.ExitCode);
         if (saveOutput.ExitStatus.ExitCode != 0)
         {
             Log.Warning("serz failed ({ExitCode}): {Stderr}", saveOutput.ExitStatus.ExitCode, stderr);
             throw new InvalidOperationException($"serz failed ({saveOutput.ExitStatus.ExitCode}): {stderr}");
         }
+        // serz.exe has a bug: returns exit code 0 even when it fails to open input file
+        // Check stdout for error message
+        if (stdout.Contains("Could not open input file", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Error("serz.exe reported 'Could not open input file' but returned exit code 0");
+            throw new InvalidOperationException("serz.exe could not open input XML file (bug: returns exit code 0 on failure)");
+        }
         if (!string.IsNullOrWhiteSpace(stderr))
             Log.Warning("serz stderr: {Stderr}", stderr);
 
-        return;
+        // Verify the binary file was actually created
+        if (!File.Exists(path))
+        {
+            Log.Error("serz completed but binary file was not created at: {0}", path);
+            throw new InvalidOperationException($"serz completed but binary file was not created at: {path}");
+        }
     }
 }
