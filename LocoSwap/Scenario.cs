@@ -77,7 +77,7 @@ public class Scenario : ModelBase
             }
             else
             {
-                return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToUpperInvariant(), Language.Resources.Culture) ?? string.Empty;
+                return Language.Resources.ResourceManager.GetString("completion_" + Completion.ToString().ToLowerInvariant(), Language.Resources.Culture) ?? string.Empty;
             }
         }
     }

@@ -147,21 +147,15 @@ public static class ScenarioDb
 
     public static ScenarioCompletion parseCompletion(string input)
     {
-        ScenarioCompletion parsedReturn = ScenarioCompletion.Unknown;
-
-        switch (input)
+        return input switch
         {
-            case "NotCompleted":
-                parsedReturn = ScenarioCompletion.NotCompleted;
-                break;
-            case "CompletedSuccessfully":
-                parsedReturn = ScenarioCompletion.CompletedSuccessfully;
-                break;
-            case "CompletedFailed":
-                parsedReturn = ScenarioCompletion.CompletedFailed;
-                break;
-        }
-        return parsedReturn;
+            "NotCompleted" => ScenarioCompletion.NotCompleted,
+            "CompletedSuccessfully" => ScenarioCompletion.CompletedSuccessfully,
+            "CompletedFailed" => ScenarioCompletion.CompletedFailed,
+            "NotInDB" => ScenarioCompletion.NotInDB,
+            "Unknown" => ScenarioCompletion.Unknown,
+            _ => ScenarioCompletion.Unknown
+        };
     }
 }
 
