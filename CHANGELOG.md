@@ -1,3 +1,6 @@
+# CHANGELOG 1.7.0.2 (20-12-2026)
+* The slightly faulty handling of the scenario database has been fixed. Completed or failed scenarios are now marked correctly again
+
 # CHANGELOG 1.7.0.1 (15-12-2026)
 * Fixed scenario saving after editing
 * Added more debug information and error handling for file manipulation
